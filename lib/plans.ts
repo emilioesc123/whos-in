@@ -30,11 +30,13 @@ export type Plan = {
   participations: Participant[];
 };
 
+// "!host_id" / "!user_id" name the foreign key to follow. plans and profiles are
+// linked twice (host_id, and through participations), so PostgREST needs the hint.
 export const PLAN_SELECT = `
   id, host_id, activity, category, starts_at, deadline, area, venue_note, level,
   capacity, min_joiners, needs_approval, status,
-  host:profiles(display_name),
-  participations(user_id, state, profile:profiles(display_name))
+  host:profiles!host_id(display_name),
+  participations(user_id, state, profile:profiles!user_id(display_name))
 `;
 
 // Plans that have not started and are not cancelled. Expired deadlines are
