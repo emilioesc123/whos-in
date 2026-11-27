@@ -77,6 +77,31 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   board_game: "Board games",
 };
 
+// Accent colour per category (cards, map pins). Works on light and dark backgrounds.
+export const CATEGORY_COLOR: Record<Category, string> = {
+  sport: "#16a34a",
+  meal: "#ea580c",
+  study: "#2563eb",
+  board_game: "#9333ea",
+};
+
+export function initials(name: string | null | undefined) {
+  const words = (name ?? "?").replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/);
+  const first = words[0] ?? "?";
+  const last = words[words.length - 1] ?? "";
+  // "Test test3" -> "T3", so numbered test accounts stay distinguishable.
+  const digits = last.match(/\d+$/)?.[0];
+  if (digits) return (first[0] + digits).toUpperCase().slice(0, 3);
+  const letters = words.length > 1 ? first[0] + last[0] : first.slice(0, 2);
+  return (letters || "?").toUpperCase();
+}
+
+// Minutes left to join, or null once the deadline passed.
+export function minutesToDeadline(plan: Plan, now: number) {
+  const ms = Date.parse(plan.deadline) - now;
+  return ms > 0 ? Math.floor(ms / 60_000) : null;
+}
+
 export function joinedCount(plan: Plan) {
   return plan.participations.filter((p) => p.state === "joined").length;
 }
@@ -191,6 +216,17 @@ export function formatHkTime(iso: string, now: number) {
   const offset = hkDayOffset(iso, now);
   const day = offset === 0 ? "Today" : offset === 1 ? "Tomorrow" : dateFmt.format(new Date(iso));
   return `${day} ${timeFmt.format(new Date(iso))}`;
+}
+
+// "Today", "Tomorrow" or "Mon 30 Nov" in Hong Kong.
+export function hkDayLabel(t: number | string, now: number) {
+  const offset = hkDayOffset(t, now);
+  return offset === 0 ? "Today" : offset === 1 ? "Tomorrow" : dateFmt.format(new Date(t));
+}
+
+// "18:30" in Hong Kong.
+export function hkClock(iso: string) {
+  return timeFmt.format(new Date(iso));
 }
 
 export function formatCountdown(iso: string, now: number) {

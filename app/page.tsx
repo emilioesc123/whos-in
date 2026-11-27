@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { fetchUpcomingPlans } from "@/lib/plans";
 import { Feed } from "./_feed/feed";
+import { IconPlus } from "./_feed/icons";
 import { signOut } from "./login/actions";
 
 export default async function Home() {
@@ -18,18 +19,26 @@ export default async function Home() {
 
   return (
     <main className="page">
-      <header className="row">
-        <div>
-          <h1>Who&apos;s In?</h1>
-          <p className="muted small">
-            {profile?.display_name ?? claims.claims.email}
-            {profile?.is_test && <span className="badge">TEST</span>}
-          </p>
+      <header className="app-bar">
+        <div className="brand">
+          <span className="logo" aria-hidden>
+            W?
+          </span>
+          <div>
+            <h1>Who&apos;s In?</h1>
+            <p className="muted small">
+              Hi, {profile?.display_name ?? claims.claims.email}
+              {profile?.is_test && <span className="badge">TEST</span>}
+            </p>
+          </div>
         </div>
-        <div className="row">
-          <Link href="/new" className="button small">Post a plan</Link>
+        <div className="app-bar-actions">
+          <Link href="/new" className="button small">
+            <IconPlus size={16} />
+            Post a plan
+          </Link>
           <form action={signOut}>
-            <button className="button secondary small">Sign out</button>
+            <button className="text-button">Sign out</button>
           </form>
         </div>
       </header>

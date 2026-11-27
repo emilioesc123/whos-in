@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { Plan } from "@/lib/plans";
+import { IconCheck, IconInfo, IconX } from "./icons";
 import { PlanCard } from "./plan-card";
 
 const SWIPE_AT = 100; // px of horizontal drag that counts as a swipe
@@ -11,6 +12,7 @@ const FLY_MS = 220;
 type Props = {
   plans: Plan[];
   now: number;
+  userId: string;
   onJoin: (plan: Plan) => void;
   onSkip: (plan: Plan) => void;
   onOpen: (plan: Plan) => void;
@@ -20,19 +22,23 @@ type Props = {
 
 // Right = join, left = skip, tap = details. Buttons do the same for anyone
 // who cannot or does not want to swipe.
-export function SwipeDeck({ plans, now, onJoin, onSkip, onOpen, onReset, skippedCount }: Props) {
+export function SwipeDeck({ plans, now, userId, onJoin, onSkip, onOpen, onReset, skippedCount }: Props) {
   const [drag, setDrag] = useState({ x: 0, y: 0, active: false });
   const [leaving, setLeaving] = useState<"left" | "right" | null>(null);
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
 
   const top = plans[0];
   const next = plans[1];
+  const third = plans[2];
 
   if (!top) {
     return (
       <div className="card empty">
-        <h2>No more plans to swipe</h2>
-        <p className="muted">New plans appear here live. You can also browse the list.</p>
+        <div className="empty-art" aria-hidden>
+          <IconCheck size={34} />
+        </div>
+        <h2>You&apos;re all caught up</h2>
+        <p className="muted">New plans appear here live. Try the list or the map too.</p>
         {skippedCount > 0 && (
           <button className="button secondary" onClick={onReset}>
             Show {skippedCount} skipped again
@@ -83,14 +89,20 @@ export function SwipeDeck({ plans, now, onJoin, onSkip, onOpen, onReset, skipped
     transform: `translateX(${x}px) rotate(${x / 20}deg)`,
     transition: drag.active && !leaving ? "none" : `transform ${FLY_MS}ms ease-out`,
   };
-  const hint = x > 40 ? "join" : x < -40 ? "skip" : null;
+
+  const progress = Math.max(-1, Math.min(1, x / SWIPE_AT));
 
   return (
     <div className="deck">
       <div className="deck-stack">
+        {third && (
+          <div className="deck-card behind2" aria-hidden>
+            <PlanCard plan={third} now={now} userId={userId} />
+          </div>
+        )}
         {next && (
           <div className="deck-card behind" aria-hidden>
-            <PlanCard plan={next} now={now} />
+            <PlanCard plan={next} now={now} userId={userId} />
           </div>
         )}
         <div
@@ -104,24 +116,29 @@ export function SwipeDeck({ plans, now, onJoin, onSkip, onOpen, onReset, skipped
           role="group"
           aria-label={`Plan: ${top.activity}. Swipe right to join, left to skip, tap for details.`}
         >
-          {hint && <div className={`swipe-hint ${hint}`}>{hint === "join" ? "JOIN" : "SKIP"}</div>}
-          <PlanCard plan={top} now={now} />
+          <div className="swipe-hint join" style={{ opacity: Math.max(0, progress) }} aria-hidden>
+            JOIN
+          </div>
+          <div className="swipe-hint skip" style={{ opacity: Math.max(0, -progress) }} aria-hidden>
+            SKIP
+          </div>
+          <PlanCard plan={top} now={now} userId={userId} />
         </div>
       </div>
 
       <div className="deck-actions">
-        <button className="button secondary" onClick={() => decide("left")} disabled={!!leaving}>
-          Skip
+        <button className="round skip" onClick={() => decide("left")} disabled={!!leaving} aria-label="Skip">
+          <IconX size={26} />
         </button>
-        <button className="button secondary" onClick={() => onOpen(top)}>
-          Details
+        <button className="round info" onClick={() => onOpen(top)} aria-label="Details">
+          <IconInfo size={22} />
         </button>
-        <button className="button" onClick={() => decide("right")} disabled={!!leaving}>
-          Join
+        <button className="round join" onClick={() => decide("right")} disabled={!!leaving} aria-label="Join">
+          <IconCheck size={28} />
         </button>
       </div>
       <p className="muted small center">
-        {plans.length} plan{plans.length === 1 ? "" : "s"} left · swipe right to join, left to skip
+        {plans.length} plan{plans.length === 1 ? "" : "s"} to go · swipe right to join, left to skip, tap for details
       </p>
     </div>
   );

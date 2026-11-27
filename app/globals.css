@@ -9,6 +9,8 @@
   --border: #dde1e7;
   --error: #c62828;
   --radius: 14px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 4px 16px rgba(16, 24, 40, 0.06);
+  --shadow-lg: 0 8px 32px rgba(16, 24, 40, 0.14);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -20,6 +22,8 @@
     --primary: #5b8ef5;
     --border: #2c313a;
     --error: #ff6b6b;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.25);
+    --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
   }
 }
 
@@ -94,167 +98,13 @@ input {
 .button.small { min-height: 40px; font-size: 0.9rem; }
 .button:disabled { opacity: 0.6; cursor: default; }
 
-/* ---- Feed (task 3) ---- */
+/* Shared helpers. Feed styles live in app/_feed/feed.css. */
 .small { font-size: 0.85rem; }
 .center { text-align: center; }
 a { color: inherit; }
-a.button { display: inline-flex; align-items: center; text-decoration: none; }
+a.button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
 .badge { margin-left: 6px; }
 
-.tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 4px;
-}
-.tabs button {
-  font: inherit;
-  font-weight: 600;
-  min-height: 40px;
-  border: none;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-.tabs button.on { background: var(--primary); color: var(--primary-text); }
-
-.plan-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.plan-title { font-size: 1.3rem; margin: 0; overflow-wrap: anywhere; }
-.plan-card.compact .plan-title { font-size: 1.1rem; }
-.chip {
-  font-size: 0.8rem;
-  font-weight: 600;
-  padding: 3px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  color: var(--muted);
-}
-.status { font-size: 0.8rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
-.status.open { background: rgba(47, 111, 237, 0.12); color: var(--primary); }
-.status.good { background: rgba(46, 160, 67, 0.15); color: #2ea043; }
-.status.bad { background: rgba(198, 40, 40, 0.12); color: var(--error); }
-
-.facts { margin: 0; display: grid; gap: 6px; }
-.facts div { display: grid; grid-template-columns: 72px 1fr; gap: 8px; }
-.facts dt { color: var(--muted); font-size: 0.85rem; padding-top: 1px; }
-.facts dd { margin: 0; }
-
-.capacity { display: flex; flex-direction: column; gap: 6px; }
-.bar { height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; }
-.bar-fill { height: 100%; background: var(--primary); transition: width 300ms ease-out; }
-
-.mine { justify-content: flex-start; }
-.pill {
-  font-size: 0.8rem;
-  font-weight: 700;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--border);
-}
-.pill.joined { background: #2ea043; color: #fff; }
-.pill.requested { background: #ffb300; color: #1a1a1a; }
-.pill.waitlisted { background: #8957e5; color: #fff; }
-
-/* Swipe deck */
-.deck { display: flex; flex-direction: column; gap: 12px; }
-.deck-stack { position: relative; display: grid; }
-.deck-card { grid-area: 1 / 1; }
-.deck-card.top {
-  position: relative;
-  touch-action: pan-y; /* vertical scroll still works, horizontal drag is ours */
-  user-select: none;
-  cursor: grab;
-  z-index: 1;
-}
-.deck-card.top:active { cursor: grabbing; }
-.deck-card.behind { transform: scale(0.96) translateY(10px); opacity: 0.6; pointer-events: none; }
-.swipe-hint {
-  position: absolute;
-  top: 16px;
-  z-index: 2;
-  font-weight: 800;
-  font-size: 1.2rem;
-  letter-spacing: 0.08em;
-  padding: 4px 12px;
-  border: 3px solid;
-  border-radius: 10px;
-  background: var(--surface);
-}
-.swipe-hint.join { left: 16px; color: #2ea043; transform: rotate(-12deg); }
-.swipe-hint.skip { right: 16px; color: var(--error); transform: rotate(12deg); }
-.deck-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-.empty { display: flex; flex-direction: column; gap: 12px; text-align: center; }
-
-/* List and filters */
-.filters { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
-.filter-row { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip-button {
-  font: inherit;
-  font-size: 0.9rem;
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-}
-.chip-button.on { background: var(--primary); border-color: var(--primary); color: var(--primary-text); }
-label.check { flex-direction: row; align-items: center; gap: 6px; font-size: 0.9rem; min-height: 36px; }
-label.check input { width: 18px; height: 18px; padding: 0; }
-.plan-link { text-decoration: none; color: inherit; display: block; }
-
-.people { margin: 0; padding-left: 18px; }
-
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: calc(20px + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  width: min(440px, calc(100% - 32px));
-  padding: 14px 16px;
-  border-radius: 12px;
-  font-weight: 600;
-  color: #fff;
-  background: #333;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
-  z-index: 10;
-}
-.toast.good { background: #2ea043; }
-.toast.info { background: var(--primary); }
-.toast.bad { background: var(--error); }
-
-/* Leave, waiting list, approvals (task 5) */
-.button.danger { background: transparent; color: var(--error); border: 1px solid var(--error); }
-.count {
-  font-size: 0.8rem;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--border);
-  color: var(--text);
-}
-.list-item { display: flex; flex-direction: column; gap: 8px; }
-.list-item > .button { align-self: flex-end; }
-.my-state { display: flex; flex-direction: column; gap: 8px; border-width: 2px; }
-.my-state .row { flex-wrap: wrap; }
-.my-state-label { font-size: 1.15rem; }
-.my-state.joined { border-color: #2ea043; }
-.my-state.waitlisted { border-color: #8957e5; }
-.my-state.requested { border-color: #ffb300; }
-.people-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.people-rows li { min-height: 40px; }
 /* Plan writer (/new) */
 .writer textarea, .writer select {
   font: inherit;
