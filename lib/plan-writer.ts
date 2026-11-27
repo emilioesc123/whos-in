@@ -77,8 +77,10 @@ function toPlanWriterError(err: unknown): PlanWriterError {
 }
 
 export async function extractPlan(message: string, now: Date = new Date()): Promise<PlanDraft> {
-  const apiKey = process.env.NVIDIA_API_KEY;
-  const model = process.env.NVIDIA_MODEL;
+  // Tolerate stray spaces or quotes pasted into the Vercel settings.
+  const clean = (v?: string) => v?.trim().replace(/^["']|["']$/g, "").trim();
+  const apiKey = clean(process.env.NVIDIA_API_KEY);
+  const model = clean(process.env.NVIDIA_MODEL);
   if (!apiKey || !model) {
     throw new PlanWriterError("not_configured", "The AI writer is not set up on the server.", 503);
   }
@@ -109,8 +111,13 @@ export async function extractPlan(message: string, now: Date = new Date()): Prom
     ]);
     reply = messageText(res.content);
   } catch (err) {
-    console.error("plan-writer: model call failed", err);
-    throw toPlanWriterError(err);
+    console.error("plan-writer: model call failed", { model }, err);
+    const e = toPlanWriterError(err);
+    if (e.code === "model_not_found") {
+      // The model id is not secret; showing it makes a typo easy to spot.
+      e.message = `The AI model "${model}" was not found. Check NVIDIA_MODEL.`;
+    }
+    throw e;
   }
 
   try {
