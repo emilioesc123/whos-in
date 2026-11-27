@@ -53,6 +53,16 @@ on the same Wi-Fi.
    `NEXT_PUBLIC_` values are built into the bundle.
 5. Copy the production URL into Supabase Site URL (section 1, step 5).
 
+## 5. AI plan writer (task 4)
+1. build.nvidia.com -> sign in -> pick a chat model (e.g. a Llama or Nemotron instruct
+   model) -> **Get API Key**. Copy the model id shown in its code sample
+   (e.g. `meta/llama-3.3-70b-instruct`).
+2. Vercel -> Settings -> Environment Variables, type **Secret**:
+   `NVIDIA_API_KEY` = the key, `NVIDIA_MODEL` = the model id. Then redeploy.
+   Locally, put the same two lines in `.env.local`.
+3. Open `/new`, type a plan, press **Fill the form with AI**, review, post.
+   If the key or model is wrong, the page says so and the form still works by hand.
+
 ## Code map
 - `lib/supabase/client.ts`: browser client (Client Components, realtime).
 - `lib/supabase/server.ts`: server client (Server Components, Server Actions).
@@ -64,5 +74,8 @@ on the same Wi-Fi.
 - `app/plans/[id]`: plan details with live headcount and a Join button.
 - `supabase/seed-test-plans.sql`: simulated `[TEST]` plans for the feed; re-run before a
   demo to refresh the times.
+- `app/new` + `app/api/plan-writer` + `lib/plan-writer.ts`: AI plan writer. The model
+  only fills a draft; the host reviews it and the server action inserts into `plans`.
+- `lib/hkt.ts`: all form and model times are Hong Kong local time (UTC+8, no DST).
 - Joins, leaves and approvals: call the SQL functions with `supabase.rpc(...)`.
   Never write to `participations` from the client.

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { fetchUpcomingPlans } from "@/lib/plans";
@@ -25,9 +26,12 @@ export default async function Home() {
             {profile?.is_test && <span className="badge">TEST</span>}
           </p>
         </div>
-        <form action={signOut}>
-          <button className="button secondary small">Sign out</button>
-        </form>
+        <div className="row">
+          <Link href="/new" className="button small">Post a plan</Link>
+          <form action={signOut}>
+            <button className="button secondary small">Sign out</button>
+          </form>
+        </div>
       </header>
 
       {profileError && <p className="error">Could not read profiles: {profileError.message}</p>}

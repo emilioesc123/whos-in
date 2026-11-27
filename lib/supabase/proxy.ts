@@ -32,6 +32,9 @@ export async function updateSession(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const isPublic = PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
 
+  if (!signedIn && path.startsWith("/api/")) {
+    return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+  }
   if (!signedIn && !isPublic) {
     const to = request.nextUrl.clone();
     to.pathname = "/login";

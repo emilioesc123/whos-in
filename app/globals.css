@@ -234,3 +234,23 @@ label.check input { width: 18px; height: 18px; padding: 0; }
 .toast.good { background: #2ea043; }
 .toast.info { background: var(--primary); }
 .toast.bad { background: var(--error); }
+/* Plan writer (/new) */
+.writer textarea, .writer select {
+  font: inherit;
+  font-size: 16px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  width: 100%;
+}
+.writer textarea { resize: vertical; }
+.writer input { width: 100%; min-width: 0; }
+.field.needs-input input,
+.field.needs-input select { border-color: var(--error); }
+.two-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.writer .checkbox { flex-direction: row; align-items: center; gap: 10px; }
+.writer .checkbox input { width: 22px; height: 22px; }
+.success { border-color: #2e7d32; color: #2e7d32; }
+.link-button { display: inline-flex; align-items: center; text-decoration: none; }
