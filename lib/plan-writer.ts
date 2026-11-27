@@ -83,6 +83,12 @@ export async function extractPlan(message: string, now: Date = new Date()): Prom
     throw new PlanWriterError("not_configured", "The AI writer is not set up on the server.", 503);
   }
 
+  // Nemotron models can "think" before answering. Extraction does not need it,
+  // and turning it off keeps the answer fast and inside the token limit.
+  const modelKwargs = /nemotron/i.test(model)
+    ? { chat_template_kwargs: { enable_thinking: false } }
+    : undefined;
+
   const llm = new ChatOpenAI({
     model,
     apiKey,
@@ -91,6 +97,7 @@ export async function extractPlan(message: string, now: Date = new Date()): Prom
     timeout: 15_000,
     maxRetries: 1,
     useResponsesApi: false,
+    modelKwargs,
     configuration: { baseURL: NVIDIA_BASE_URL },
   });
 
