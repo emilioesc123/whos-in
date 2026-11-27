@@ -93,3 +93,24 @@ input {
 .button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
 .button.small { min-height: 40px; font-size: 0.9rem; }
 .button:disabled { opacity: 0.6; cursor: default; }
+
+/* Plan writer (/new) */
+textarea, select {
+  font: inherit;
+  font-size: 16px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  width: 100%;
+}
+textarea { resize: vertical; }
+input { width: 100%; min-width: 0; }
+.field.needs-input input,
+.field.needs-input select { border-color: var(--error); }
+.two-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.checkbox { flex-direction: row; align-items: center; gap: 10px; }
+.checkbox input { width: 22px; height: 22px; }
+.success { border-color: #2e7d32; color: #2e7d32; }
+.link-button { display: inline-flex; align-items: center; text-decoration: none; }
