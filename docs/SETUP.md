@@ -69,6 +69,11 @@ on the same Wi-Fi.
 - `lib/supabase/proxy.ts` + `proxy.ts`: refreshes the session each request and
   sends signed-out users to `/login`.
 - `app/login`: email/password form and test-account buttons.
+- `app/page.tsx` + `app/_feed/`: home feed (swipe deck, list with filters, plan card,
+  realtime refetch, join via `join_plan`). `lib/plans.ts`: query, types, HK time helpers.
+- `app/plans/[id]`: plan details with live headcount and a Join button.
+- `supabase/seed-test-plans.sql`: simulated `[TEST]` plans for the feed; re-run before a
+  demo to refresh the times.
 - `app/new` + `app/api/plan-writer` + `lib/plan-writer.ts`: AI plan writer. The model
   only fills a draft; the host reviews it and the server action inserts into `plans`.
 - `lib/hkt.ts`: all form and model times are Hong Kong local time (UTC+8, no DST).

@@ -97,7 +97,7 @@ export function PlanWriter() {
 
   return (
     <>
-      <section className="card stack">
+      <section className="card stack writer">
         <h2>Describe your plan</h2>
         <label>
           <span className="muted">
@@ -132,7 +132,7 @@ export function PlanWriter() {
         )}
       </section>
 
-      <form action={action} className="card stack" noValidate>
+      <form action={action} className="card stack writer" noValidate>
         <h2>Review and post</h2>
         <p className="muted">Times are Hong Kong time (HKT).</p>
 

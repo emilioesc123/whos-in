@@ -1,0 +1,176 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+// Shared by the server page (first render) and the browser (realtime refetch).
+
+export type Category = "sport" | "meal" | "study" | "board_game";
+export type PlanStatus = "open" | "confirmed" | "cancelled";
+export type ParticipationState = "requested" | "joined" | "waitlisted" | "left";
+
+export type Participant = {
+  user_id: string;
+  state: ParticipationState;
+  profile: { display_name: string } | null;
+};
+
+export type Plan = {
+  id: string;
+  host_id: string;
+  activity: string;
+  category: Category;
+  starts_at: string;
+  deadline: string;
+  area: string;
+  venue_note: string | null;
+  level: string | null;
+  capacity: number;
+  min_joiners: number;
+  needs_approval: boolean;
+  status: PlanStatus;
+  host: { display_name: string } | null;
+  participations: Participant[];
+};
+
+export const PLAN_SELECT = `
+  id, host_id, activity, category, starts_at, deadline, area, venue_note, level,
+  capacity, min_joiners, needs_approval, status,
+  host:profiles(display_name),
+  participations(user_id, state, profile:profiles(display_name))
+`;
+
+// Plans that have not started and are not cancelled. Expired deadlines are
+// filtered later on the client, because "now" keeps moving.
+export async function fetchUpcomingPlans(supabase: SupabaseClient) {
+  const { data, error } = await supabase
+    .from("plans")
+    .select(PLAN_SELECT)
+    .neq("status", "cancelled")
+    .gt("starts_at", new Date().toISOString())
+    .order("starts_at", { ascending: true })
+    .limit(200);
+  return {
+    plans: (data ?? []) as unknown as Plan[],
+    error: error?.message ?? null,
+    fetchedAt: Date.now(),
+  };
+}
+
+export async function fetchPlan(supabase: SupabaseClient, id: string) {
+  const { data, error } = await supabase
+    .from("plans")
+    .select(PLAN_SELECT)
+    .eq("id", id)
+    .maybeSingle();
+  return {
+    plan: (data ?? null) as unknown as Plan | null,
+    error: error?.message ?? null,
+    fetchedAt: Date.now(),
+  };
+}
+
+export const CATEGORY_LABEL: Record<Category, string> = {
+  sport: "Sport",
+  meal: "Meal",
+  study: "Study",
+  board_game: "Board games",
+};
+
+export function joinedCount(plan: Plan) {
+  return plan.participations.filter((p) => p.state === "joined").length;
+}
+
+export function waitlistCount(plan: Plan) {
+  return plan.participations.filter((p) => p.state === "waitlisted").length;
+}
+
+export function myState(plan: Plan, userId: string): ParticipationState | null {
+  return plan.participations.find((p) => p.user_id === userId)?.state ?? null;
+}
+
+export function isActiveState(state: ParticipationState | null) {
+  return state === "joined" || state === "requested" || state === "waitlisted";
+}
+
+export function isExpired(plan: Plan, now: number) {
+  return Date.parse(plan.deadline) <= now;
+}
+
+// What the card shows as the plan's status.
+export function statusInfo(plan: Plan, now: number) {
+  if (plan.status === "cancelled") return { label: "Cancelled", tone: "bad" as const };
+  if (plan.status === "confirmed") return { label: "Confirmed", tone: "good" as const };
+  if (isExpired(plan, now)) return { label: "Closed", tone: "bad" as const };
+  const missing = plan.min_joiners - joinedCount(plan);
+  return { label: `Open · ${missing} more to confirm`, tone: "open" as const };
+}
+
+export const STATE_LABEL: Record<ParticipationState, string> = {
+  joined: "You're in",
+  requested: "Requested",
+  waitlisted: "Waiting list",
+  left: "Left",
+};
+
+export function joinMessage(result: string) {
+  if (result === "joined") return "You're in!";
+  if (result === "requested") return "Request sent. The host will approve it.";
+  if (result === "waitlisted") return "Plan is full. You're on the waiting list.";
+  return `Result: ${result}`;
+}
+
+export function joinErrorMessage(message: string) {
+  if (message.includes("plan closed")) return "This plan is closed.";
+  if (message.includes("host cannot join")) return "You are hosting this plan.";
+  if (message.includes("joining is blocked")) return "Joining is paused on your account.";
+  if (message.includes("not signed in")) return "Please sign in again.";
+  return `Could not join: ${message}`;
+}
+
+// ---- Hong Kong time ----
+
+const TZ = "Asia/Hong_Kong";
+const dayKeyFmt = new Intl.DateTimeFormat("en-CA", {
+  timeZone: TZ,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+const timeFmt = new Intl.DateTimeFormat("en-GB", {
+  timeZone: TZ,
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+const dateFmt = new Intl.DateTimeFormat("en-GB", {
+  timeZone: TZ,
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+});
+
+// YYYY-MM-DD in Hong Kong.
+export function hkDayKey(t: number | string) {
+  return dayKeyFmt.format(new Date(t));
+}
+
+export function hkDayOffset(t: number | string, now: number) {
+  const a = Date.parse(hkDayKey(t));
+  const b = Date.parse(hkDayKey(now));
+  return Math.round((a - b) / 86_400_000);
+}
+
+export function formatHkTime(iso: string, now: number) {
+  const offset = hkDayOffset(iso, now);
+  const day = offset === 0 ? "Today" : offset === 1 ? "Tomorrow" : dateFmt.format(new Date(iso));
+  return `${day} ${timeFmt.format(new Date(iso))}`;
+}
+
+export function formatCountdown(iso: string, now: number) {
+  const ms = Date.parse(iso) - now;
+  if (ms <= 0) return "closed";
+  const min = Math.floor(ms / 60_000);
+  if (min < 1) return "in <1 min";
+  if (min < 60) return `in ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `in ${h} h ${min % 60} min`;
+  return `in ${Math.floor(h / 24)} d`;
+}
