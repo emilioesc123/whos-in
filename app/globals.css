@@ -1,0 +1,95 @@
+/* Mobile first: base styles target phones, wider screens just center the column. */
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --text: #16181d;
+  --muted: #5d6573;
+  --primary: #2f6fed;
+  --primary-text: #ffffff;
+  --border: #dde1e7;
+  --error: #c62828;
+  --radius: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111317;
+    --surface: #1b1e24;
+    --text: #eef0f3;
+    --muted: #9aa3b2;
+    --primary: #5b8ef5;
+    --border: #2c313a;
+    --error: #ff6b6b;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1 { font-size: 1.6rem; margin: 0; }
+h2 { font-size: 1.1rem; margin: 0 0 0.5rem; display: flex; align-items: center; gap: 0.5rem; }
+p { margin: 0.25rem 0; }
+
+.page {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.muted { color: var(--muted); font-size: 0.95rem; }
+.error { color: var(--error); font-size: 0.95rem; }
+
+.badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffb300;
+  color: #1a1a1a;
+}
+
+label { display: flex; flex-direction: column; gap: 6px; font-size: 0.95rem; }
+input {
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS zooming on focus */
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+}
+
+.button {
+  font: inherit;
+  font-weight: 600;
+  min-height: 48px; /* comfortable touch target */
+  padding: 0 16px;
+  border-radius: 12px;
+  border: none;
+  background: var(--primary);
+  color: var(--primary-text);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+.button.small { min-height: 40px; font-size: 0.9rem; }
+.button:disabled { opacity: 0.6; cursor: default; }
