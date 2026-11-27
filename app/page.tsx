@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { fetchUpcomingPlans } from "@/lib/plans";
+import { Feed } from "./_feed/feed";
 import { signOut } from "./login/actions";
 
 export default async function Home() {
@@ -8,34 +10,32 @@ export default async function Home() {
   if (!claims?.claims) redirect("/login");
 
   const userId = claims.claims.sub;
-  const { data: profile, error } = await supabase
-    .from("profiles")
-    .select("display_name, is_test")
-    .eq("id", userId)
-    .maybeSingle();
+  const [{ data: profile, error: profileError }, { plans, error, fetchedAt }] = await Promise.all([
+    supabase.from("profiles").select("display_name, is_test").eq("id", userId).maybeSingle(),
+    fetchUpcomingPlans(supabase),
+  ]);
 
   return (
     <main className="page">
       <header className="row">
-        <h1>Who&apos;s In?</h1>
+        <div>
+          <h1>Who&apos;s In?</h1>
+          <p className="muted small">
+            {profile?.display_name ?? claims.claims.email}
+            {profile?.is_test && <span className="badge">TEST</span>}
+          </p>
+        </div>
         <form action={signOut}>
           <button className="button secondary small">Sign out</button>
         </form>
       </header>
 
-      <section className="card">
-        <h2>
-          Hi, {profile?.display_name ?? claims.claims.email}
-          {profile?.is_test && <span className="badge">TEST</span>}
-        </h2>
-        {error && <p className="error">Could not read profiles: {error.message}</p>}
-        {!error && !profile && (
-          <p className="error">
-            No profile row for this user yet. Seed profiles (task 2) before the demo.
-          </p>
-        )}
-        <p className="muted">The plan feed comes in task 3.</p>
-      </section>
+      {profileError && <p className="error">Could not read profiles: {profileError.message}</p>}
+      {!profileError && !profile && (
+        <p className="error">No profile row for this user yet. Seed profiles (task 2) before the demo.</p>
+      )}
+
+      <Feed initialPlans={plans} userId={userId} serverNow={fetchedAt} initialError={error} />
     </main>
   );
 }

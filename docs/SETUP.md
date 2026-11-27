@@ -59,5 +59,10 @@ on the same Wi-Fi.
 - `lib/supabase/proxy.ts` + `proxy.ts`: refreshes the session each request and
   sends signed-out users to `/login`.
 - `app/login`: email/password form and test-account buttons.
+- `app/page.tsx` + `app/_feed/`: home feed (swipe deck, list with filters, plan card,
+  realtime refetch, join via `join_plan`). `lib/plans.ts`: query, types, HK time helpers.
+- `app/plans/[id]`: plan details with live headcount and a Join button.
+- `supabase/seed-test-plans.sql`: simulated `[TEST]` plans for the feed; re-run before a
+  demo to refresh the times.
 - Joins, leaves and approvals: call the SQL functions with `supabase.rpc(...)`.
   Never write to `participations` from the client.
