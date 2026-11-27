@@ -1,22 +1,42 @@
 "use client";
 
 import Link from "next/link";
-import { STATE_LABEL, isActiveState, isExpired, myState, type Plan } from "@/lib/plans";
+import { useMemo } from "react";
+import {
+  STATE_LABEL,
+  isActiveState,
+  isExpired,
+  myState,
+  peopleIn,
+  type Participant,
+  type Plan,
+} from "@/lib/plans";
+import { LeaveButton } from "../../_feed/leave-button";
 import { PlanCard } from "../../_feed/plan-card";
-import { useJoin } from "../../_feed/use-join";
+import { usePlanActions, usePromotionNotice } from "../../_feed/use-plan-actions";
 import { useLivePlan, useNow } from "../../_feed/use-live";
 
 type Props = { initialPlan: Plan; userId: string; serverNow: number };
 
+const name = (p: Participant) => p.profile?.display_name ?? "Someone";
+
 export function PlanDetail({ initialPlan, userId, serverNow }: Props) {
   const now = useNow(serverNow);
   const { plan, refetch } = useLivePlan(initialPlan);
-  const { join, pending, toast } = useJoin(refetch);
+  const { join, leave, approve, busy, toast, setToast } = usePlanActions(refetch);
+  const asList = useMemo(() => [plan], [plan]);
+  usePromotionNotice(asList, userId, setToast);
 
   const mine = myState(plan, userId);
   const hosting = plan.host_id === userId;
-  const canJoin = !hosting && !isActiveState(mine) && plan.status !== "cancelled" && !isExpired(plan, now);
-  const joined = plan.participations.filter((p) => p.state === "joined");
+  const closed = plan.status === "cancelled" || isExpired(plan, now);
+  const started = Date.parse(plan.starts_at) <= now;
+  const canJoin = !hosting && !isActiveState(mine) && !closed;
+
+  const joined = peopleIn(plan, "joined");
+  const waiting = peopleIn(plan, "waitlisted");
+  const requests = peopleIn(plan, "requested");
+  const you = (p: Participant) => (p.user_id === userId ? " (you)" : "");
 
   return (
     <>
@@ -28,29 +48,109 @@ export function PlanDetail({ initialPlan, userId, serverNow }: Props) {
 
       <PlanCard plan={plan} now={now} mine={mine} hosting={hosting} />
 
+      {mine && isActiveState(mine) && (
+        <section className={`card my-state ${mine}`}>
+          <div className="row">
+            <div>
+              <p className="muted small">Your status</p>
+              <strong className="my-state-label">{STATE_LABEL[mine]}</strong>
+            </div>
+            {!started && (
+              <LeaveButton
+                state={mine}
+                pending={busy.has(`leave:${plan.id}`)}
+                onLeave={() => leave(plan.id, mine)}
+              />
+            )}
+          </div>
+          {mine === "waitlisted" && (
+            <p className="muted small">
+              If someone leaves, a person from the waiting list gets the place automatically.
+            </p>
+          )}
+          {mine === "requested" && <p className="muted small">The host needs to approve you.</p>}
+        </section>
+      )}
+
+      {hosting && (
+        <section className="card">
+          <h2>
+            Requests to join <span className="count">{requests.length}</span>
+          </h2>
+          {requests.length === 0 ? (
+            <p className="muted">No pending requests.</p>
+          ) : (
+            <ul className="people-rows">
+              {requests.map((p) => {
+                const key = `approve:${plan.id}:${p.user_id}`;
+                return (
+                  <li key={p.user_id} className="row">
+                    <span>{name(p)}</span>
+                    <button
+                      className="button small"
+                      disabled={busy.has(key) || started || plan.status === "cancelled"}
+                      onClick={() => approve(plan.id, p.user_id, name(p))}
+                    >
+                      {busy.has(key) ? "Approving..." : "Approve"}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
+      {!hosting && requests.length > 0 && (
+        <p className="muted small center">
+          {requests.length} request{requests.length === 1 ? "" : "s"} waiting for the host
+        </p>
+      )}
+
       <section className="card">
-        <h2>Who&apos;s in ({joined.length})</h2>
+        <h2>
+          Who&apos;s in <span className="count">{joined.length} of {plan.capacity}</span>
+        </h2>
         {joined.length === 0 ? (
           <p className="muted">Nobody yet. Be the first.</p>
         ) : (
           <ul className="people">
             {joined.map((p) => (
               <li key={p.user_id}>
-                {p.profile?.display_name ?? "Someone"}
-                {p.user_id === userId && " (you)"}
+                {name(p)}
+                {you(p)}
               </li>
             ))}
           </ul>
         )}
       </section>
 
+      <section className="card">
+        <h2>
+          Waiting list <span className="count">{waiting.length}</span>
+        </h2>
+        {waiting.length === 0 ? (
+          <p className="muted">Nobody is waiting.</p>
+        ) : (
+          <>
+            <ul className="people">
+              {waiting.map((p) => (
+                <li key={p.user_id}>
+                  {name(p)}
+                  {you(p)}
+                </li>
+              ))}
+            </ul>
+            <p className="muted small">
+              When someone leaves, a person waiting is moved in automatically (mostly first come, first served).
+            </p>
+          </>
+        )}
+      </section>
+
       {canJoin && (
-        <button className="button" disabled={pending} onClick={() => join(plan.id)}>
-          {pending ? "Joining..." : "Join this plan"}
+        <button className="button" disabled={busy.has(`join:${plan.id}`)} onClick={() => join(plan.id)}>
+          {busy.has(`join:${plan.id}`) ? "Joining..." : "Join this plan"}
         </button>
-      )}
-      {!canJoin && mine && isActiveState(mine) && (
-        <p className="muted center">Your status: {STATE_LABEL[mine]}</p>
       )}
 
       {toast && (
