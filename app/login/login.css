@@ -1,0 +1,182 @@
+/* Sign-in screen. Uses the shared tokens from globals.css. */
+.login {
+  position: relative;
+  max-width: 480px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 60% at 100% 0%, rgba(255, 255, 255, 0.25), transparent 60%),
+    linear-gradient(160deg, #ff4f81 0%, #a256ff 55%, #5b4df5 100%);
+}
+
+/* Floating plan cards in the background. */
+.login-hero { position: relative; height: calc(210px + env(safe-area-inset-top, 0px)); flex: none; }
+.float-card {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 10px 30px rgba(40, 0, 80, 0.2);
+  white-space: nowrap;
+  animation: float 6s ease-in-out infinite;
+}
+.float-card em { font-style: normal; font-weight: 800; opacity: 0.85; margin-left: 4px; }
+.fc-icon { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35); }
+.fc-icon.sport { background: #2ee59d; }
+.fc-icon.meal { background: #ffb020; }
+.fc-icon.study { background: #4f9dff; }
+.fc-icon.game { background: #ff7ad9; }
+.f1 { top: calc(34px + env(safe-area-inset-top, 0px)); left: 6%; transform: rotate(-6deg); }
+.f2 { top: calc(58px + env(safe-area-inset-top, 0px)); right: 5%; transform: rotate(5deg); animation-delay: -1.5s; }
+.f3 { top: calc(120px + env(safe-area-inset-top, 0px)); left: 14%; transform: rotate(4deg); animation-delay: -3s; }
+.f4 { top: calc(148px + env(safe-area-inset-top, 0px)); right: 10%; transform: rotate(-4deg); animation-delay: -4.5s; }
+@keyframes float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -10px; }
+}
+
+.login-brand {
+  position: relative;
+  z-index: 1;
+  padding: 0 24px 26px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+.login-logo {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 20px;
+  font-weight: 900;
+  font-size: 1.5rem;
+  color: #7b5cff;
+  background: #fff;
+  box-shadow: 0 14px 34px rgba(40, 0, 80, 0.3);
+  animation: logo-in 600ms cubic-bezier(.2, 1.4, .4, 1) both;
+}
+@keyframes logo-in {
+  from { transform: scale(0.6) rotate(-12deg); opacity: 0; }
+}
+.login-brand h1 { margin: 8px 0 0; font-size: 2.3rem; font-weight: 900; letter-spacing: -0.04em; }
+.login-brand p { margin: 0; font-size: 1.02rem; opacity: 0.9; max-width: 300px; }
+
+.login-sheet {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  padding: 22px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+  border-radius: 28px 28px 0 0;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 -10px 40px rgba(40, 0, 80, 0.18);
+  animation: sheet-up 500ms cubic-bezier(.2, .9, .3, 1) both;
+}
+@keyframes sheet-up {
+  from { transform: translateY(40px); opacity: 0; }
+}
+
+.login-block { display: flex; flex-direction: column; gap: 10px; }
+.login-block-head { display: flex; align-items: center; gap: 4px; }
+.login-block-head h2 { margin: 0; font-size: 1.1rem; }
+.login-muted { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.test-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.test-account {
+  font: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 6px 10px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  transition: transform 120ms ease-out, border-color 120ms;
+  min-width: 0;
+}
+.test-account:active:not(:disabled) { transform: scale(0.95); }
+.test-account:hover { border-color: #a256ff; }
+.test-account:disabled { opacity: 0.6; cursor: default; }
+.test-avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: #fff;
+  background: linear-gradient(135deg, #ff4f81, #7b5cff);
+}
+.test-email { font-size: 0.82rem; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.login-divider { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.82rem; }
+.login-divider::before, .login-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+.login-form { gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 0.86rem; font-weight: 600; color: var(--muted); }
+.field input {
+  font: inherit;
+  font-size: 16px; /* stops iOS zooming on focus */
+  font-weight: 400;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+  transition: border-color 150ms, box-shadow 150ms;
+}
+.field input:focus { border-color: #a256ff; box-shadow: 0 0 0 4px rgba(162, 86, 255, 0.18); }
+.login-submit {
+  font: inherit;
+  font-weight: 700;
+  font-size: 1.02rem;
+  min-height: 52px;
+  border: none;
+  border-radius: 999px;
+  color: #fff;
+  cursor: pointer;
+  background: linear-gradient(135deg, #ff4f81, #7b5cff);
+  box-shadow: 0 8px 22px rgba(255, 79, 129, 0.32);
+  transition: transform 120ms ease-out;
+}
+.login-submit:active:not(:disabled) { transform: scale(0.98); }
+.login-submit:disabled { opacity: 0.7; cursor: default; }
+.login-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  color: var(--error);
+  background: color-mix(in srgb, var(--error) 10%, var(--surface));
+}
+.login-fine { margin: auto 0 0; text-align: center; font-size: 0.78rem; color: var(--muted); }
+
+@media (min-width: 520px) {
+  .login { box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .float-card, .login-logo, .login-sheet { animation: none; }
+}
