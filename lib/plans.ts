@@ -9,6 +9,7 @@ export type ParticipationState = "requested" | "joined" | "waitlisted" | "left";
 export type Participant = {
   user_id: string;
   state: ParticipationState;
+  queued_at: string;
   profile: { display_name: string } | null;
 };
 
@@ -36,7 +37,7 @@ export const PLAN_SELECT = `
   id, host_id, activity, category, starts_at, deadline, area, venue_note, level,
   capacity, min_joiners, needs_approval, status,
   host:profiles!host_id(display_name),
-  participations(user_id, state, profile:profiles!user_id(display_name))
+  participations(user_id, state, queued_at, profile:profiles!user_id(display_name))
 `;
 
 // Plans that have not started and are not cancelled. Expired deadlines are
@@ -112,6 +113,14 @@ export const STATE_LABEL: Record<ParticipationState, string> = {
   left: "Left",
 };
 
+// People in one state, first come first. (The SQL function also uses a private
+// reliability score to pick who gets promoted, so this is not an exact queue.)
+export function peopleIn(plan: Plan, state: ParticipationState) {
+  return plan.participations
+    .filter((p) => p.state === state)
+    .sort((a, b) => Date.parse(a.queued_at) - Date.parse(b.queued_at));
+}
+
 export function joinMessage(result: string) {
   if (result === "joined") return "You're in!";
   if (result === "requested") return "Request sent. The host will approve it.";
@@ -119,12 +128,30 @@ export function joinMessage(result: string) {
   return `Result: ${result}`;
 }
 
-export function joinErrorMessage(message: string) {
-  if (message.includes("plan closed")) return "This plan is closed.";
+export function approveMessage(result: string, name: string) {
+  if (result === "joined") return `${name} is in.`;
+  if (result === "waitlisted") return `Plan is full. ${name} is on the waiting list.`;
+  return `Result: ${result}`;
+}
+
+// Turns errors raised by the SQL functions (join_plan, leave_plan,
+// approve_request) into short messages for people.
+export function rpcErrorMessage(message: string, action: "join" | "leave" | "approve") {
+  if (message.includes("plan closed")) {
+    return action === "join"
+      ? "This plan is closed."
+      : action === "leave"
+        ? "This plan has started or no longer exists, so you can't leave it here."
+        : "This plan is closed, so requests can't be approved.";
+  }
+  if (message.includes("plan not found")) return "This plan no longer exists.";
   if (message.includes("host cannot join")) return "You are hosting this plan.";
+  if (message.includes("only the host")) return "Only the host can approve requests.";
+  if (message.includes("no pending request")) return "That request was already handled.";
   if (message.includes("joining is blocked")) return "Joining is paused on your account.";
   if (message.includes("not signed in")) return "Please sign in again.";
-  return `Could not join: ${message}`;
+  const verb = action === "join" ? "join" : action === "leave" ? "leave" : "approve";
+  return `Could not ${verb}: ${message}`;
 }
 
 // ---- Hong Kong time ----

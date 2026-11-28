@@ -7,10 +7,12 @@ import {
   hkDayOffset,
   isExpired,
   joinedCount,
+  isActiveState,
   myState,
   type Category,
   type Plan,
 } from "@/lib/plans";
+import { LeaveButton } from "./leave-button";
 import { PlanCard } from "./plan-card";
 
 type Filters = {
@@ -29,7 +31,15 @@ const DEFAULTS: Filters = {
   hideMine: false,
 };
 
-export function PlanList({ plans, now, userId }: { plans: Plan[]; now: number; userId: string }) {
+type Props = {
+  plans: Plan[];
+  now: number;
+  userId: string;
+  busy: Set<string>;
+  onLeave: (plan: Plan) => void;
+};
+
+export function PlanList({ plans, now, userId, busy, onLeave }: Props) {
   const [f, setF] = useState<Filters>(DEFAULTS);
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => setF((prev) => ({ ...prev, [k]: v }));
 
@@ -86,11 +96,19 @@ export function PlanList({ plans, now, userId }: { plans: Plan[]; now: number; u
       </div>
 
       {shown.length === 0 && <p className="muted center">No plans match these filters.</p>}
-      {shown.map((p) => (
-        <Link key={p.id} href={`/plans/${p.id}`} className="plan-link">
-          <PlanCard plan={p} now={now} compact mine={myState(p, userId)} hosting={p.host_id === userId} />
-        </Link>
-      ))}
+      {shown.map((p) => {
+        const mine = myState(p, userId);
+        return (
+          <div key={p.id} className="list-item">
+            <Link href={`/plans/${p.id}`} className="plan-link">
+              <PlanCard plan={p} now={now} compact mine={mine} hosting={p.host_id === userId} />
+            </Link>
+            {mine && isActiveState(mine) && (
+              <LeaveButton small state={mine} pending={busy.has(`leave:${p.id}`)} onLeave={() => onLeave(p)} />
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

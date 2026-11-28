@@ -5,7 +5,7 @@ import { useState } from "react";
 import { isActiveState, isExpired, myState, type Plan } from "@/lib/plans";
 import { PlanList } from "./plan-list";
 import { SwipeDeck } from "./swipe-deck";
-import { useJoin } from "./use-join";
+import { usePlanActions, usePromotionNotice } from "./use-plan-actions";
 import { useLivePlans, useNow } from "./use-live";
 
 type Props = { initialPlans: Plan[]; userId: string; serverNow: number; initialError: string | null };
@@ -14,7 +14,8 @@ export function Feed({ initialPlans, userId, serverNow, initialError }: Props) {
   const router = useRouter();
   const now = useNow(serverNow);
   const { plans, error, refetch } = useLivePlans(initialPlans);
-  const { join, toast } = useJoin(refetch);
+  const { join, leave, busy, toast, setToast } = usePlanActions(refetch);
+  usePromotionNotice(plans, userId, setToast);
   const [view, setView] = useState<"swipe" | "list">("swipe");
   // Plans swiped away in this visit. Skips are not saved anywhere.
   const [skipped, setSkipped] = useState<Set<string>>(() => new Set());
@@ -73,7 +74,13 @@ export function Feed({ initialPlans, userId, serverNow, initialError }: Props) {
           skippedCount={skipped.size}
         />
       ) : (
-        <PlanList plans={plans} now={now} userId={userId} />
+        <PlanList
+          plans={plans}
+          now={now}
+          userId={userId}
+          busy={busy}
+          onLeave={(p) => leave(p.id, myState(p, userId))}
+        />
       )}
 
       {toast && (
