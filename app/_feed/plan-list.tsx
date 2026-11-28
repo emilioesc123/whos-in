@@ -18,6 +18,7 @@ import {
 } from "@/lib/plans";
 import { CategoryIcon, IconPlus, IconSearch } from "./icons";
 import { LeaveButton } from "./leave-button";
+import { Mascot } from "./mascot";
 import { PlanRow } from "./plan-card";
 
 type Filters = {
@@ -85,6 +86,7 @@ export function PlanList({ plans, now, userId, busy, onLeave, segment, onSegment
         {segmented}
         {!any && (
           <div className="empty-card">
+            <Mascot pose="wave" size={120} />
             <h2>Nothing yet</h2>
             <p className="muted">Swipe right on a plan to join it, or post your own.</p>
             <Link href="/new" className="button grad">

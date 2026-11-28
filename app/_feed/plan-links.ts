@@ -50,6 +50,14 @@ const icsTime = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, ""
 // Escape text values (RFC 5545).
 const icsText = (s: string) => s.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1");
 
+// RFC 5545: lines longer than 75 characters continue on the next line after a space.
+function fold(line: string) {
+  if (line.length <= 75) return line;
+  const parts = [line.slice(0, 75)];
+  for (let i = 75; i < line.length; i += 74) parts.push(" " + line.slice(i, i + 74));
+  return parts.join("\r\n");
+}
+
 // The schema has no end time, so the event lasts 2 hours by default.
 export const DEFAULT_DURATION_MS = 2 * 60 * 60 * 1000;
 
@@ -83,7 +91,7 @@ export function planToIcs(plan: Plan, url: string, stamp: string) {
     "END:VEVENT",
     "END:VCALENDAR",
   ];
-  return lines.join("\r\n") + "\r\n";
+  return lines.map(fold).join("\r\n") + "\r\n";
 }
 
 // Downloads the .ics; phones open it straight in Calendar.

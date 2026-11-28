@@ -245,7 +245,7 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
           </div>
         )}
 
-        {hosting && (
+        {hosting && (!started || requests.length > 0) && (
           <section className="group">
             <h2 className="section-title">
               Requests to join <span className="count">{requests.length}</span>

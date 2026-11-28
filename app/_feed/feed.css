@@ -1377,10 +1377,30 @@ p.inset { padding: 14px; }
 }
 @keyframes tut-promote {
   0%, 40% { transform: translateY(0); }
-  58%, 85% { transform: translateY(-74px); }
+  58%, 85% { transform: translateY(-84px); }
   100% { transform: translateY(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tut *, .tut { animation: none !important; transition: none !important; }
 }
+
+/* Celebration extras */
+.face-icon { width: 78px; height: 78px; padding: 2px; }
+.face-icon .lottie { margin: -0px; }
+.celebrate-duo { display: flex; align-items: center; justify-content: center; gap: 0; margin-bottom: 8px; }
+.celebrate-duo .mascot .m-pupils circle:first-child, .celebrate-duo .mascot .m-pupils circle:nth-child(2) { fill: #3b2a7a; }
+.celebrate-mascot {
+  position: absolute;
+  z-index: 1;
+  right: -8px;
+  bottom: calc(-6px + var(--safe-b));
+  animation: peek 700ms 500ms cubic-bezier(.2, 1.4, .4, 1) both;
+  pointer-events: none;
+}
+@keyframes peek { from { transform: translateY(140px) rotate(12deg); } }
+.lottie svg { display: block; }
+@media (max-height: 700px) { .celebrate-mascot { display: none; } }
+.radar-mascot { position: relative; z-index: 1; margin-top: 10px; }
+.map-card-empty { position: relative; padding-right: 80px; }
+.map-empty-mascot { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }

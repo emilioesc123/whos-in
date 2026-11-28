@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CATEGORY_COLOR, CATEGORY_LABEL, interestScore, type Category, type Plan } from "@/lib/plans";
 import { CategoryIcon, IconCheck, IconInfo, IconPlus, IconRewind, IconX } from "./icons";
+import { Mascot } from "./mascot";
 import { SwipeCard } from "./swipe-card";
 import { useHaptic } from "./use-plan-actions";
 
@@ -137,8 +138,8 @@ export function SwipeDeck(props: Props) {
             <span />
             <span />
             <span />
-            <div className="radar-core">
-              <IconCheck size={30} />
+            <div className="radar-mascot">
+              <Mascot pose="think" size={120} />
             </div>
           </div>
           <h2>You&apos;re all caught up</h2>
@@ -194,7 +195,7 @@ export function SwipeDeck(props: Props) {
           <div className="stamp skip" style={{ opacity: Math.max(0, -progress) * 1.2 }} aria-hidden>
             SKIP
           </div>
-          <SwipeCard plan={top} now={now} userId={userId} match={interestScore(top, interests) > 0} />
+          <SwipeCard plan={top} now={now} userId={userId} match={interestScore(top, interests) === 2} />
         </div>
       </div>
 
