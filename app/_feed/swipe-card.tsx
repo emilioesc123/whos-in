@@ -9,13 +9,13 @@ import {
   statusInfo,
   type Plan,
 } from "@/lib/plans";
-import { CategoryIcon, IconClock, IconHourglass, IconLevel, IconPin } from "./icons";
+import { CategoryIcon, IconClock, IconHeart, IconHourglass, IconLevel, IconPin } from "./icons";
 import { Avatar } from "./plan-card";
 import { Scene } from "./scene";
 
 // Full-bleed card for the Discover deck: animated scene on top, details on a
 // dark scrim at the bottom, like a photo card.
-export function SwipeCard({ plan, now, userId }: { plan: Plan; now: number; userId: string }) {
+export function SwipeCard({ plan, now, userId, match }: { plan: Plan; now: number; userId: string; match?: boolean }) {
   const { isTest, title } = splitTitle(plan.activity);
   const status = statusInfo(plan, now);
   const joined = peopleIn(plan, "joined");
@@ -41,6 +41,11 @@ export function SwipeCard({ plan, now, userId }: { plan: Plan; now: number; user
       </div>
 
       <div className="sc-info">
+        {match && (
+          <span className="match-tag">
+            <IconHeart size={13} /> Matches your interests
+          </span>
+        )}
         <div className="sc-title-row">
           <h2 className="sc-title">{title}</h2>
           {isTest && <span className="test-tag">TEST</span>}

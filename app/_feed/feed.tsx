@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
-import { isActiveState, isExpired, myState, peopleIn, type Category, type Plan } from "@/lib/plans";
+import { interestScore, isActiveState, isExpired, myState, peopleIn, type Category, type Plan } from "@/lib/plans";
 import "./feed.css";
 import { Celebration, type CelebrationKind } from "./celebrate";
 import { IconCards, IconList, IconMap, IconPlus, IconUser } from "./icons";
@@ -22,18 +22,20 @@ type Props = {
   serverNow: number;
   initialError: string | null;
   initialTab: Tab;
-  me: { name: string; email: string; isTest: boolean; hasProfile: boolean };
+  attendancePlans?: Plan[];
+  me: { name: string; email: string; isTest: boolean; hasProfile: boolean; interests: string[] };
 };
 
 // The signed-in app: Discover (swipe), Map, Plans, Me, with a bottom tab bar.
-export function Feed({ initialPlans, userId, serverNow, initialError, initialTab, me }: Props) {
+export function Feed({ initialPlans, userId, serverNow, initialError, initialTab, me, attendancePlans = [] }: Props) {
   const router = useRouter();
   const now = useNow(serverNow);
   const { plans, error, refetch } = useLivePlans(initialPlans);
-  const { join, leave, busy, toast } = usePlanActions(refetch);
+  const { join, leave, busy, toast, setToast } = usePlanActions(refetch);
   const [tab, setTabState] = useState<Tab>(initialTab);
   const [segment, setSegment] = useState<"upcoming" | "mine">("upcoming");
   const [category, setCategory] = useState<Category | "all">("all");
+  const [interests, setInterests] = useState<string[]>(me.interests);
   const [celebration, setCelebration] = useState<{ kind: CelebrationKind; plan: Plan } | null>(null);
   // Plans swiped away in this visit (most recent last). Skips are not saved anywhere.
   const [skipped, setSkipped] = useState<string[]>([]);
@@ -65,7 +67,11 @@ export function Feed({ initialPlans, userId, serverNow, initialError, initialTab
         !joining.has(p.id) &&
         (category === "all" || p.category === category),
     )
-    .sort((a, b) => Date.parse(a.deadline) - Date.parse(b.deadline));
+    // "For you": plans matching my interests first, then the nearest deadline.
+    .sort(
+      (a, b) =>
+        interestScore(b, interests) - interestScore(a, interests) || Date.parse(a.deadline) - Date.parse(b.deadline),
+    );
 
   const doJoin = async (plan: Plan) => {
     setJoining((s) => new Set(s).add(plan.id));
@@ -84,7 +90,7 @@ export function Feed({ initialPlans, userId, serverNow, initialError, initialTab
   const inCount = plans.filter((p) => isActiveState(myState(p, userId))).length;
   const toApprove = plans
     .filter((p) => p.host_id === userId)
-    .reduce((n, p) => n + peopleIn(p, "requested").length, 0);
+    .reduce((n, p) => n + peopleIn(p, "requested").length, 0) + attendancePlans.length;
   const rawError = error ?? initialError;
   const shownError =
     rawError && /failed to fetch|network|load failed/i.test(rawError)
@@ -123,6 +129,7 @@ export function Feed({ initialPlans, userId, serverNow, initialError, initialTab
             plans={deck}
             now={now}
             userId={userId}
+            interests={interests}
             category={category}
             onCategory={setCategory}
             onJoin={doJoin}
@@ -146,7 +153,19 @@ export function Feed({ initialPlans, userId, serverNow, initialError, initialTab
             onSegment={setSegment}
           />
         )}
-        {tab === "me" && <ProfileView plans={plans} userId={userId} name={me.name} email={me.email} isTest={me.isTest} />}
+        {tab === "me" && (
+          <ProfileView
+            plans={plans}
+            userId={userId}
+            name={me.name}
+            email={me.email}
+            isTest={me.isTest}
+            interests={interests}
+            onInterests={setInterests}
+            attendancePlans={attendancePlans}
+            onToast={setToast}
+          />
+        )}
       </main>
 
       <nav className="tabbar" aria-label="Main">

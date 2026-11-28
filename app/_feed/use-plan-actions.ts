@@ -90,7 +90,21 @@ export function usePlanActions(onDone?: () => Promise<void>) {
       return true;
     });
 
-  return { join, leave, approve, busy, toast, setToast };
+  // Host only, after a confirmed plan started (record_attendance in schema.sql).
+  const markAttendance = (planId: string, userId: string, name: string, came: boolean) =>
+    track(`attend:${planId}:${userId}`, async () => {
+      const { error } = await createClient().rpc("record_attendance", { p: planId, who: userId, came });
+      if (error) {
+        setToast({ text: rpcErrorMessage(error.message, "attendance"), tone: "bad" });
+        await onDone?.();
+        return false;
+      }
+      setToast({ text: came ? `${name} marked as came.` : `${name} marked as a no-show.`, tone: came ? "good" : "info" });
+      await onDone?.();
+      return true;
+    });
+
+  return { join, leave, approve, markAttendance, busy, toast, setToast };
 }
 
 export type Promotion = { plan: Plan; from: "waitlisted" | "requested" };

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { fetchUpcomingPlans } from "@/lib/plans";
+import { fetchAttendancePlans, fetchUpcomingPlans } from "@/lib/plans";
 import { Feed } from "./_feed/feed";
 import { TABS, type Tab } from "./_feed/tabs";
 
@@ -11,10 +11,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
 
   const userId = claims.claims.sub;
   const email = String(claims.claims.email ?? "");
-  const [{ tab }, { data: profile, error: profileError }, { plans, error, fetchedAt }] = await Promise.all([
+  const [{ tab }, { data: profile, error: profileError }, { plans, error, fetchedAt }, toMark] = await Promise.all([
     searchParams,
-    supabase.from("profiles").select("display_name, is_test").eq("id", userId).maybeSingle(),
+    supabase.from("profiles").select("display_name, is_test, interests").eq("id", userId).maybeSingle(),
     fetchUpcomingPlans(supabase),
+    fetchAttendancePlans(supabase, userId),
   ]);
   const initialTab: Tab = TABS.includes(tab as Tab) ? (tab as Tab) : "discover";
 
@@ -25,10 +26,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
       serverNow={fetchedAt}
       initialError={error ?? (profileError ? `profiles: ${profileError.message}` : null)}
       initialTab={initialTab}
+      attendancePlans={toMark}
       me={{
         name: profile?.display_name ?? email,
         email,
         isTest: Boolean(profile?.is_test),
+        interests: (profile?.interests as string[] | null) ?? [],
         hasProfile: Boolean(profile) || Boolean(profileError),
       }}
     />

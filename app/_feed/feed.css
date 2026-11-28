@@ -1200,3 +1200,60 @@ a.inset-row:active, button.inset-row:active { background: color-mix(in srgb, var
 }
 .mini-btn:active { transform: scale(0.96); }
 .celebrate-note { margin: 0; font-weight: 700; }
+
+/* Attendance */
+.attend-btns { display: flex; gap: 8px; }
+.attend {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: none;
+  font-size: 1.1rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.attend:active:not(:disabled) { transform: scale(0.9); }
+.attend:disabled { opacity: 0.5; }
+.attend.yes { color: #fff; background: var(--good); }
+.attend.no { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--surface)); }
+p.inset { padding: 14px; }
+
+/* Interests */
+.interests-card { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.interests-card p { margin: 0; }
+.interest-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.interest {
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 150ms, color 150ms, transform 120ms;
+}
+.interest svg { color: var(--cat); }
+.interest.on { background: var(--cat); border-color: transparent; color: #fff; }
+.interest.on svg { color: #fff; }
+.interest:active { transform: scale(0.95); }
+.tut-bg { background: linear-gradient(135deg, #ffb020, #ff4f81); }
+.match-tag {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, #ff4f81, #ff8a3d);
+  box-shadow: 0 4px 12px rgba(255, 79, 129, 0.35);
+}

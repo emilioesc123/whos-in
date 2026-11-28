@@ -59,7 +59,7 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
   const router = useRouter();
   const now = useNow(serverNow);
   const { plan, refetch } = useLivePlan(initialPlan);
-  const { join, leave, approve, busy, toast, setToast } = usePlanActions(refetch);
+  const { join, leave, approve, markAttendance, busy, toast, setToast } = usePlanActions(refetch);
   const [celebration, setCelebration] = useState<CelebrationKind | null>(null);
   const asList = useMemo(() => [plan], [plan]);
   const onPromoted = useCallback((p: Promotion) => setCelebration(p.from === "waitlisted" ? "promoted" : "approved"), []);
@@ -277,6 +277,68 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
             </div>
           </section>
         )}
+        {hosting && started && (
+          <section className="group attendance">
+            <h2 className="section-title">Who showed up?</h2>
+            {plan.status !== "confirmed" ? (
+              <p className="inset-row muted small inset">Attendance is only kept for confirmed plans.</p>
+            ) : (
+              <>
+                <div className="inset">
+                  {joined.length === 0 && <p className="inset-row muted">Nobody joined this plan.</p>}
+                  {joined.map((p) => {
+                    const key = `attend:${plan.id}:${p.user_id}`;
+                    const done = p.attended === true || p.attended === false;
+                    return (
+                      <div key={p.user_id} className="inset-row">
+                        <Avatar name={name(p)} size={36} />
+                        <span className="inset-main">
+                          <strong>{name(p)}</strong>
+                          <span className="muted small">
+                            {p.attended === true ? "Came" : p.attended === false ? "No-show" : "Not marked yet"}
+                          </span>
+                        </span>
+                        {done ? (
+                          <span className={`pill ${p.attended ? "joined" : "urgent"}`}>{p.attended ? "✓ Came" : "No-show"}</span>
+                        ) : (
+                          <span className="attend-btns">
+                            <button
+                              className="attend yes"
+                              disabled={busy.has(key)}
+                              onClick={() => markAttendance(plan.id, p.user_id, name(p), true)}
+                              aria-label={`${name(p)} came`}
+                            >
+                              ✓
+                            </button>
+                            <button
+                              className="attend no"
+                              disabled={busy.has(key)}
+                              onClick={() => {
+                                if (
+                                  window.confirm(
+                                    `Mark ${name(p)} as a no-show? It lowers their private reliability score. A second no-show pauses joining for 2 weeks.`,
+                                  )
+                                )
+                                  markAttendance(plan.id, p.user_id, name(p), false);
+                              }}
+                              aria-label={`${name(p)} did not come`}
+                            >
+                              ✕
+                            </button>
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="muted small fine-print">
+                  Reliability scores are private. They only decide who moves up first on waiting lists.
+                </p>
+              </>
+            )}
+          </section>
+        )}
+
         {!hosting && requests.length > 0 && (
           <p className="muted small center">
             {requests.length} request{requests.length === 1 ? "" : "s"} waiting for the host

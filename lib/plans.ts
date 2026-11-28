@@ -58,6 +58,24 @@ export async function fetchUpcomingPlans(supabase: SupabaseClient) {
   };
 }
 
+// Confirmed plans I hosted that started in the last 3 days: the host marks
+// who came (record_attendance). They are no longer in the upcoming feed.
+export async function fetchAttendancePlans(supabase: SupabaseClient, userId: string) {
+  const now = Date.now();
+  const { data } = await supabase
+    .from("plans")
+    .select(PLAN_SELECT)
+    .eq("host_id", userId)
+    .eq("status", "confirmed")
+    .lte("starts_at", new Date(now).toISOString())
+    .gte("starts_at", new Date(now - 3 * 86_400_000).toISOString())
+    .order("starts_at", { ascending: false })
+    .limit(20);
+  return ((data ?? []) as unknown as Plan[]).filter((p) =>
+    p.participations.some((x) => x.state === "joined" && (x.attended === null || x.attended === undefined)),
+  );
+}
+
 export async function fetchPlan(supabase: SupabaseClient, id: string) {
   const { data, error } = await supabase
     .from("plans")
