@@ -171,6 +171,30 @@ export const IconExternal = (p: P) => (
   </Svg>
 );
 
+export const IconChat = (p: P) => (
+  <Svg {...p}>
+    <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
+    <path d="M8.5 12h.01M12 12h.01M15.5 12h.01" />
+  </Svg>
+);
+export const IconShare = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 3v12M7 8l5-5 5 5" />
+    <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+  </Svg>
+);
+export const IconCalendar = (p: P) => (
+  <Svg {...p}>
+    <rect x="3" y="5" width="18" height="16" rx="3" />
+    <path d="M8 3v4M16 3v4M3 10h18M12 14v4M10 16h4" />
+  </Svg>
+);
+export const IconHeart = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-4 5 5 0 0 1 9 4c-2 4.6-9 9-9 9z" />
+  </Svg>
+);
+
 export function CategoryIcon({ category, ...p }: P & { category: Category }) {
   if (category === "sport") return <IconSport {...p} />;
   if (category === "meal") return <IconMeal {...p} />;

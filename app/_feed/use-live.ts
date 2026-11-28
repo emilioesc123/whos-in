@@ -17,13 +17,14 @@ export function useNow(serverNow: number) {
 
 // Re-reads data whenever plans or participations change (Supabase realtime).
 // Refetching keeps the headcount logic in one place and matches the database.
-function useRealtimeRefetch(channelName: string, planId: string | null, refetch: () => void) {
+function useRealtimeRefetch(channelName: string, planId: string | null, refetch: () => void, offline = false) {
   const refetchRef = useRef(refetch);
   useEffect(() => {
     refetchRef.current = refetch;
   });
 
   useEffect(() => {
+    if (offline) return;
     const supabase = createClient();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const schedule = () => {
@@ -45,7 +46,7 @@ function useRealtimeRefetch(channelName: string, planId: string | null, refetch:
       document.removeEventListener("visibilitychange", onVisible);
       supabase.removeChannel(channel);
     };
-  }, [channelName, planId]);
+  }, [channelName, planId, offline]);
 }
 
 export function useLivePlans(initial: Plan[]) {
@@ -63,12 +64,14 @@ export function useLivePlans(initial: Plan[]) {
   return { plans, error, refetch };
 }
 
-export function useLivePlan(initial: Plan) {
+// `offline` is only for local previews with simulated data.
+export function useLivePlan(initial: Plan, opts?: { offline?: boolean }) {
   const [plan, setPlan] = useState(initial);
   const refetch = async () => {
+    if (opts?.offline) return;
     const res = await fetchPlan(createClient(), initial.id);
     if (res.plan) setPlan(res.plan);
   };
-  useRealtimeRefetch(`plan-${initial.id}`, initial.id, refetch);
+  useRealtimeRefetch(`plan-${initial.id}`, initial.id, refetch, opts?.offline);
   return { plan, refetch };
 }

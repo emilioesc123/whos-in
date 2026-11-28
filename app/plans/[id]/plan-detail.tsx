@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
+import { canChat } from "@/lib/chat";
 import { findPlace } from "@/lib/places";
 import {
   CATEGORY_COLOR,
@@ -27,6 +28,8 @@ import "../../_feed/feed.css";
 import {
   CategoryIcon,
   IconArrowLeft,
+  IconChat,
+  IconChevronRight,
   IconClock,
   IconExternal,
   IconHourglass,
@@ -186,6 +189,31 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
               {mine === "requested" && "The host needs to approve you. This page updates live."}
             </p>
           </section>
+        )}
+
+        {canChat(plan, userId) ? (
+          <Link href={`/plans/${plan.id}/chat`} className="chat-card">
+            <span className="chat-icon">
+              <IconChat size={22} />
+            </span>
+            <span className="inset-main">
+              <strong>Group chat</strong>
+              <span className="muted small">Talk to the {joined.length + 1} people in this plan</span>
+            </span>
+            <IconChevronRight size={16} className="muted" />
+          </Link>
+        ) : (
+          <div className="chat-card locked" aria-disabled>
+            <span className="chat-icon">
+              <IconChat size={22} />
+            </span>
+            <span className="inset-main">
+              <strong>Group chat 🔒</strong>
+              <span className="muted small">
+                {mine === "waitlisted" || mine === "requested" ? "Opens when you get a place" : "Join the plan to unlock it"}
+              </span>
+            </span>
+          </div>
         )}
 
         {hosting && (

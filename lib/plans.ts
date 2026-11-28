@@ -10,6 +10,7 @@ export type Participant = {
   user_id: string;
   state: ParticipationState;
   queued_at: string;
+  attended?: boolean | null; // set by the host after the plan (record_attendance)
   profile: { display_name: string } | null;
 };
 
@@ -37,7 +38,7 @@ export const PLAN_SELECT = `
   id, host_id, activity, category, starts_at, deadline, area, venue_note, level,
   capacity, min_joiners, needs_approval, status,
   host:profiles!host_id(display_name),
-  participations(user_id, state, queued_at, profile:profiles!user_id(display_name))
+  participations(user_id, state, queued_at, attended, profile:profiles!user_id(display_name))
 `;
 
 // Plans that have not started and are not cancelled. Expired deadlines are
@@ -174,7 +175,9 @@ export function approveMessage(result: string, name: string) {
 
 // Turns errors raised by the SQL functions (join_plan, leave_plan,
 // approve_request) into short messages for people.
-export function rpcErrorMessage(message: string, action: "join" | "leave" | "approve") {
+export type RpcAction = "join" | "leave" | "approve" | "attendance" | "chat" | "profile";
+
+export function rpcErrorMessage(message: string, action: RpcAction) {
   if (message.includes("plan closed")) {
     return action === "join"
       ? "This plan is closed."
@@ -184,12 +187,19 @@ export function rpcErrorMessage(message: string, action: "join" | "leave" | "app
   }
   if (message.includes("plan not found")) return "This plan no longer exists.";
   if (message.includes("host cannot join")) return "You are hosting this plan.";
-  if (message.includes("only the host")) return "Only the host can approve requests.";
+  if (message.includes("only the host")) {
+    return action === "attendance" ? "Only the host can mark attendance." : "Only the host can approve requests.";
+  }
   if (message.includes("no pending request")) return "That request was already handled.";
+  if (message.includes("not available yet")) return "You can mark attendance once a confirmed plan has started.";
+  if (message.includes("nothing to record")) return "Attendance for this person is already saved.";
   if (message.includes("joining is blocked")) return "Joining is paused on your account.";
   if (message.includes("not signed in")) return "Please sign in again.";
+  if (/row-level security|violates/i.test(message)) {
+    return action === "chat" ? "Only people in the plan can send messages." : "You don't have permission to do that.";
+  }
   if (/failed to fetch|network|load failed/i.test(message)) return "Can't reach the server. Check your connection and try again.";
-  const verb = action === "join" ? "join" : action === "leave" ? "leave" : "approve";
+  const verb = { join: "join", leave: "leave", approve: "approve", attendance: "save attendance", chat: "send", profile: "save" }[action];
   return `Could not ${verb}: ${message}`;
 }
 
@@ -252,4 +262,43 @@ export function formatCountdown(iso: string, now: number) {
   const h = Math.floor(min / 60);
   if (h < 24) return `in ${h} h ${min % 60} min`;
   return `in ${Math.floor(h / 24)} d`;
+}
+
+// ---- Interests (profiles.interests) ----
+
+// Preset interests shown in the profile. Each maps to a category and to
+// words that may appear in a plan, so "For you" can rank matching plans first.
+export const INTERESTS: { name: string; category: Category; words: string[] }[] = [
+  { name: "Basketball", category: "sport", words: ["basketball", "3v3", "hoops"] },
+  { name: "Badminton", category: "sport", words: ["badminton"] },
+  { name: "Football", category: "sport", words: ["football", "soccer", "futsal"] },
+  { name: "Running", category: "sport", words: ["run", "jog"] },
+  { name: "Hiking", category: "sport", words: ["hike", "hiking", "trail"] },
+  { name: "Gym", category: "sport", words: ["gym", "workout", "lift"] },
+  { name: "Table tennis", category: "sport", words: ["table tennis", "ping pong"] },
+  { name: "Dim sum", category: "meal", words: ["dim sum", "yum cha"] },
+  { name: "Hotpot", category: "meal", words: ["hotpot", "hot pot"] },
+  { name: "Coffee", category: "meal", words: ["coffee", "cafe", "café"] },
+  { name: "Late-night food", category: "meal", words: ["supper", "late", "night"] },
+  { name: "Study group", category: "study", words: ["study", "revision", "exam"] },
+  { name: "Coding", category: "study", words: ["code", "coding", "hackathon", "leetcode"] },
+  { name: "Languages", category: "study", words: ["language", "cantonese", "mandarin", "english"] },
+  { name: "Board games", category: "board_game", words: ["board game", "catan"] },
+  { name: "Mahjong", category: "board_game", words: ["mahjong"] },
+  { name: "Cards", category: "board_game", words: ["cards", "poker", "uno"] },
+  { name: "Werewolf", category: "board_game", words: ["werewolf", "mafia"] },
+];
+
+// 0 = no match, 1 = same category as an interest, 2 = the plan names it.
+export function interestScore(plan: Plan, interests: string[]) {
+  if (interests.length === 0) return 0;
+  const text = `${plan.activity} ${plan.level ?? ""} ${plan.venue_note ?? ""}`.toLowerCase();
+  let score = 0;
+  for (const name of interests) {
+    const it = INTERESTS.find((i) => i.name === name);
+    if (!it) continue;
+    if (it.words.some((w) => text.includes(w))) return 2;
+    if (it.category === plan.category) score = 1;
+  }
+  return score;
 }
