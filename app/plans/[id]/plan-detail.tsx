@@ -1,163 +1,366 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useMemo, useState } from "react";
+import { findPlace } from "@/lib/places";
 import {
+  CATEGORY_COLOR,
+  CATEGORY_LABEL,
   STATE_LABEL,
+  formatCountdown,
+  hkClock,
+  hkDayLabel,
   isActiveState,
   isExpired,
+  minutesToDeadline,
   myState,
   peopleIn,
+  splitTitle,
+  statusInfo,
   type Participant,
   type Plan,
 } from "@/lib/plans";
+import { Celebration, type CelebrationKind } from "../../_feed/celebrate";
+import "../../_feed/feed.css";
+import {
+  CategoryIcon,
+  IconArrowLeft,
+  IconClock,
+  IconExternal,
+  IconHourglass,
+  IconLevel,
+  IconPin,
+  IconUsers,
+} from "../../_feed/icons";
 import { LeaveButton } from "../../_feed/leave-button";
-import { PlanCard } from "../../_feed/plan-card";
-import { usePlanActions, usePromotionNotice } from "../../_feed/use-plan-actions";
+import { Avatar } from "../../_feed/plan-card";
+import { Scene } from "../../_feed/scene";
+import { usePlanActions, usePromotionNotice, type Promotion } from "../../_feed/use-plan-actions";
 import { useLivePlan, useNow } from "../../_feed/use-live";
 
-type Props = { initialPlan: Plan; userId: string; serverNow: number };
+const PlanMap = dynamic(() => import("../../_feed/plan-map"), {
+  ssr: false,
+  loading: () => <div className="map-box small-map map-loading">Loading map…</div>,
+});
+
+type Props = { initialPlan: Plan; userId: string; myName: string; serverNow: number };
 
 const name = (p: Participant) => p.profile?.display_name ?? "Someone";
 
-export function PlanDetail({ initialPlan, userId, serverNow }: Props) {
+export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
+  const router = useRouter();
   const now = useNow(serverNow);
   const { plan, refetch } = useLivePlan(initialPlan);
-  const { join, leave, approve, busy, toast, setToast } = usePlanActions(refetch);
+  const { join, leave, approve, busy, toast } = usePlanActions(refetch);
+  const [celebration, setCelebration] = useState<CelebrationKind | null>(null);
   const asList = useMemo(() => [plan], [plan]);
-  usePromotionNotice(asList, userId, setToast);
+  const onPromoted = useCallback((p: Promotion) => setCelebration(p.from === "waitlisted" ? "promoted" : "approved"), []);
+  usePromotionNotice(asList, userId, onPromoted);
 
+  const { isTest, title } = splitTitle(plan.activity);
   const mine = myState(plan, userId);
   const hosting = plan.host_id === userId;
   const closed = plan.status === "cancelled" || isExpired(plan, now);
   const started = Date.parse(plan.starts_at) <= now;
   const canJoin = !hosting && !isActiveState(mine) && !closed;
+  const status = statusInfo(plan, now);
+  const left = minutesToDeadline(plan, now);
+  const urgent = left !== null && left < 60 && plan.status === "open";
 
   const joined = peopleIn(plan, "joined");
   const waiting = peopleIn(plan, "waitlisted");
   const requests = peopleIn(plan, "requested");
-  const you = (p: Participant) => (p.user_id === userId ? " (you)" : "");
+  const full = joined.length >= plan.capacity;
+  const pct = Math.min(100, Math.round((joined.length / plan.capacity) * 100));
+  const minPct = Math.min(100, (plan.min_joiners / plan.capacity) * 100);
+  const toConfirm = Math.max(0, plan.min_joiners - joined.length);
+
+  const place = findPlace(plan.area, plan.venue_note);
+  const pin = useMemo(
+    () =>
+      place
+        ? [{ id: plan.id, lat: place.lat, lng: place.lng, color: CATEGORY_COLOR[plan.category], label: "", title: place.name }]
+        : [],
+    [place, plan.id, plan.category],
+  );
+
+  const goBack = () => {
+    if (window.history.length > 1) router.back();
+    else router.push("/");
+  };
+
+  const doJoin = async () => {
+    const result = await join(plan.id, { quiet: true });
+    if (result) setCelebration(result);
+  };
+
+  const joinLabel = plan.needs_approval ? "Request to join" : full ? "Join waiting list" : "Join plan";
 
   return (
-    <>
-      <header className="row">
-        <Link href="/" className="button secondary small back">
-          ← Feed
-        </Link>
-      </header>
+    <div className="detail" style={{ "--cat": CATEGORY_COLOR[plan.category] } as React.CSSProperties}>
+      <div className="detail-hero">
+        <Scene category={plan.category} className="hero-scene" />
+        <button className="circle-btn glass back-btn" onClick={goBack} aria-label="Back">
+          <IconArrowLeft size={20} />
+        </button>
+        <span className={`glass-pill status-${status.tone} hero-status`}>{status.label}</span>
+        <div className="hero-text">
+          <span className="glass-pill">
+            <CategoryIcon category={plan.category} size={14} />
+            {CATEGORY_LABEL[plan.category]}
+          </span>
+          <h1 className="hero-title">
+            {title}
+            {isTest && <span className="test-tag">TEST</span>}
+          </h1>
+          <p className="hero-when">
+            {hkDayLabel(plan.starts_at, now)} · {hkClock(plan.starts_at)} · starts {formatCountdown(plan.starts_at, now)}
+          </p>
+        </div>
+      </div>
 
-      <PlanCard plan={plan} now={now} mine={mine} hosting={hosting} />
+      <div className="detail-sheet">
+        <div className="tiles">
+          <div className="tile">
+            <IconClock size={18} />
+            <span className="tile-label">Starts</span>
+            <strong>
+              {hkDayLabel(plan.starts_at, now)} {hkClock(plan.starts_at)}
+            </strong>
+          </div>
+          <div className={`tile${urgent ? " urgent" : ""}`}>
+            <IconHourglass size={18} />
+            <span className="tile-label">Join by</span>
+            <strong>{hkClock(plan.deadline)}</strong>
+            <span className="tile-sub">
+              {left === null ? "closed" : `${formatCountdown(plan.deadline, now).replace("in ", "")} left`}
+            </span>
+          </div>
+          <div className="tile">
+            <IconPin size={18} />
+            <span className="tile-label">Where</span>
+            <strong>{plan.area}</strong>
+            {plan.venue_note && <span className="tile-sub">{plan.venue_note}</span>}
+          </div>
+          <div className="tile">
+            <IconLevel size={18} />
+            <span className="tile-label">Level</span>
+            <strong>{plan.level ?? "Any level"}</strong>
+          </div>
+        </div>
 
-      {mine && isActiveState(mine) && (
-        <section className={`card my-state ${mine}`}>
-          <div className="row">
+        <section className="card cap-card" aria-label={`${joined.length} of ${plan.capacity} places filled`}>
+          <div className="cap-head">
             <div>
-              <p className="muted small">Your status</p>
-              <strong className="my-state-label">{STATE_LABEL[mine]}</strong>
+              <span className="tile-label">Headcount</span>
+              <p className="cap-big">
+                {joined.length} of {plan.capacity} places filled
+              </p>
             </div>
-            {!started && (
-              <LeaveButton
-                state={mine}
-                pending={busy.has(`leave:${plan.id}`)}
-                onLeave={() => leave(plan.id, mine)}
-              />
+            <span className="cap-pct">{pct}%</span>
+          </div>
+          <div className="sc-bar light">
+            <div className="sc-bar-fill" style={{ width: `${pct}%` }} />
+            {plan.min_joiners < plan.capacity && <div className="sc-bar-min" style={{ left: `${minPct}%` }} />}
+          </div>
+          <p className="muted small">
+            {plan.status === "confirmed"
+              ? "Confirmed: the minimum group size is reached."
+              : toConfirm > 0
+                ? `${toConfirm} more to confirm (minimum ${plan.min_joiners}).`
+                : `Confirms at ${plan.min_joiners}.`}
+            {plan.needs_approval ? " The host approves each joiner." : ""}
+            {waiting.length > 0 ? ` ${waiting.length} on the waiting list.` : ""}
+          </p>
+        </section>
+
+        {mine && isActiveState(mine) && (
+          <section className={`card my-state ${mine}`}>
+            <span className="tile-label">Your status</span>
+            <strong className="my-state-label">{STATE_LABEL[mine]}</strong>
+            <p className="muted small">
+              {mine === "joined" && "Your place is saved."}
+              {mine === "waitlisted" && "If someone leaves, a person from the waiting list gets the place automatically."}
+              {mine === "requested" && "The host needs to approve you. This page updates live."}
+            </p>
+          </section>
+        )}
+
+        {hosting && (
+          <section className="group">
+            <h2 className="section-title">
+              Requests to join <span className="count">{requests.length}</span>
+            </h2>
+            <div className="inset">
+              {requests.length === 0 ? (
+                <p className="inset-row muted">No pending requests.</p>
+              ) : (
+                requests.map((p) => {
+                  const key = `approve:${plan.id}:${p.user_id}`;
+                  return (
+                    <div key={p.user_id} className="inset-row">
+                      <Avatar name={name(p)} size={36} />
+                      <span className="inset-main">
+                        <strong>{name(p)}</strong>
+                        <span className="muted small">wants to join</span>
+                      </span>
+                      <button
+                        className="button small grad"
+                        disabled={busy.has(key) || started || plan.status === "cancelled"}
+                        onClick={() => approve(plan.id, p.user_id, name(p))}
+                      >
+                        {busy.has(key) ? "Approving…" : "Approve"}
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </section>
+        )}
+        {!hosting && requests.length > 0 && (
+          <p className="muted small center">
+            {requests.length} request{requests.length === 1 ? "" : "s"} waiting for the host
+          </p>
+        )}
+
+        {place && (
+          <section className="card map-card">
+            <PlanMap className="map-box small-map" points={pin} center={[place.lat, place.lng]} zoom={16} interactive={false} />
+            <div className="map-caption">
+              <span>
+                <strong>{plan.area}</strong>
+                {plan.venue_note ? ` · ${plan.venue_note}` : ""}
+                <span className="muted small"> · approximate location</span>
+              </span>
+              <a
+                className="text-link"
+                href={`https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open in Maps <IconExternal size={14} />
+              </a>
+            </div>
+          </section>
+        )}
+
+        <section className="group">
+          <h2 className="section-title">
+            <IconUsers size={15} /> Who&apos;s in <span className="count">{joined.length}</span>
+          </h2>
+          <div className="inset">
+            <div className="inset-row">
+              <Avatar name={plan.host?.display_name} size={36} you={hosting} />
+              <span className="inset-main">
+                <strong>
+                  {plan.host?.display_name ?? "Host"}
+                  {hosting && " (you)"}
+                </strong>
+                <span className="muted small">Host</span>
+              </span>
+            </div>
+            {joined.map((p) => (
+              <div key={p.user_id} className="inset-row">
+                <Avatar name={name(p)} size={36} you={p.user_id === userId} />
+                <span className="inset-main">
+                  <strong>
+                    {name(p)}
+                    {p.user_id === userId && " (you)"}
+                  </strong>
+                  <span className="muted small">Joined</span>
+                </span>
+              </div>
+            ))}
+            {Array.from({ length: Math.min(3, Math.max(0, plan.capacity - joined.length)) }, (_, i) => (
+              <div key={`free-${i}`} className="inset-row free-seat">
+                <span className="seat-empty" />
+                <span className="muted">Open place</span>
+              </div>
+            ))}
+            {plan.capacity - joined.length > 3 && (
+              <p className="inset-row free-seat muted small">+{plan.capacity - joined.length - 3} more open places</p>
             )}
           </div>
-          {mine === "waitlisted" && (
-            <p className="muted small">
-              If someone leaves, a person from the waiting list gets the place automatically.
-            </p>
-          )}
-          {mine === "requested" && <p className="muted small">The host needs to approve you.</p>}
         </section>
-      )}
 
-      {hosting && (
-        <section className="card">
-          <h2>
-            Requests to join <span className="count">{requests.length}</span>
+        <section className="group">
+          <h2 className="section-title">
+            Waiting list <span className="count">{waiting.length}</span>
           </h2>
-          {requests.length === 0 ? (
-            <p className="muted">No pending requests.</p>
-          ) : (
-            <ul className="people-rows">
-              {requests.map((p) => {
-                const key = `approve:${plan.id}:${p.user_id}`;
-                return (
-                  <li key={p.user_id} className="row">
-                    <span>{name(p)}</span>
-                    <button
-                      className="button small"
-                      disabled={busy.has(key) || started || plan.status === "cancelled"}
-                      onClick={() => approve(plan.id, p.user_id, name(p))}
-                    >
-                      {busy.has(key) ? "Approving..." : "Approve"}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+          <div className="inset">
+            {waiting.length === 0 ? (
+              <p className="inset-row muted">Nobody is waiting.</p>
+            ) : (
+              waiting.map((p, i) => (
+                <div key={p.user_id} className="inset-row">
+                  <span className="queue-no">{i + 1}</span>
+                  <Avatar name={name(p)} size={36} you={p.user_id === userId} />
+                  <span className="inset-main">
+                    <strong>
+                      {name(p)}
+                      {p.user_id === userId && " (you)"}
+                    </strong>
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+          {waiting.length > 0 && (
+            <p className="muted small fine-print">Moves in automatically when someone leaves (mostly first come, first served).</p>
           )}
         </section>
-      )}
-      {!hosting && requests.length > 0 && (
-        <p className="muted small center">
-          {requests.length} request{requests.length === 1 ? "" : "s"} waiting for the host
-        </p>
-      )}
+      </div>
 
-      <section className="card">
-        <h2>
-          Who&apos;s in <span className="count">{joined.length} of {plan.capacity}</span>
-        </h2>
-        {joined.length === 0 ? (
-          <p className="muted">Nobody yet. Be the first.</p>
-        ) : (
-          <ul className="people">
-            {joined.map((p) => (
-              <li key={p.user_id}>
-                {name(p)}
-                {you(p)}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="card">
-        <h2>
-          Waiting list <span className="count">{waiting.length}</span>
-        </h2>
-        {waiting.length === 0 ? (
-          <p className="muted">Nobody is waiting.</p>
-        ) : (
+      <div className="action-bar">
+        {hosting ? (
+          <div className="action-info">
+            <strong>You&apos;re hosting</strong>
+            <span className="muted small">
+              {joined.length}/{plan.capacity} in{requests.length ? ` · ${requests.length} to approve` : ""}
+            </span>
+          </div>
+        ) : mine && isActiveState(mine) ? (
           <>
-            <ul className="people">
-              {waiting.map((p) => (
-                <li key={p.user_id}>
-                  {name(p)}
-                  {you(p)}
-                </li>
-              ))}
-            </ul>
-            <p className="muted small">
-              When someone leaves, a person waiting is moved in automatically (mostly first come, first served).
-            </p>
+            <div className="action-info">
+              <span className={`pill ${mine}`}>{STATE_LABEL[mine]}</span>
+            </div>
+            {!started && (
+              <LeaveButton state={mine} pending={busy.has(`leave:${plan.id}`)} onLeave={() => leave(plan.id, mine)} />
+            )}
           </>
+        ) : canJoin ? (
+          <button className="button grad block" disabled={busy.has(`join:${plan.id}`)} onClick={doJoin}>
+            {busy.has(`join:${plan.id}`) ? "Joining…" : joinLabel}
+          </button>
+        ) : (
+          <div className="action-info">
+            <strong>{plan.status === "cancelled" ? "This plan was cancelled" : "Joining is closed"}</strong>
+            <Link href="/" className="text-link">
+              Find another plan
+            </Link>
+          </div>
         )}
-      </section>
-
-      {canJoin && (
-        <button className="button" disabled={busy.has(`join:${plan.id}`)} onClick={() => join(plan.id)}>
-          {busy.has(`join:${plan.id}`) ? "Joining..." : "Join this plan"}
-        </button>
-      )}
+      </div>
 
       {toast && (
         <div className={`toast ${toast.tone}`} role="status">
           {toast.text}
         </div>
       )}
-    </>
+
+      {celebration && (
+        <Celebration
+          kind={celebration}
+          plan={plan}
+          now={now}
+          myName={myName}
+          onClose={() => setCelebration(null)}
+          inPlan
+        />
+      )}
+    </div>
   );
 }

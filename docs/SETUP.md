@@ -82,6 +82,9 @@ reached the minimum, otherwise cancelled. It runs inside Supabase with pg_cron
 - `app/login`: email/password form and test-account buttons.
 - `app/page.tsx` + `app/_feed/`: home feed (swipe deck, list with filters, plan card,
   realtime refetch, join via `join_plan`). `lib/plans.ts`: query, types, HK time helpers.
+- Map view: `app/_feed/map-view.tsx` + `plan-map.tsx` (Leaflet, OpenStreetMap tiles, no API key).
+  Plans have no coordinates, so `lib/places.ts` matches `area` / `venue_note` to known places
+  (approximate). Add a row there for any new place name; unmatched plans show under the map.
 - `app/plans/[id]`: plan details with live headcount and a Join button.
 - `supabase/seed-test-plans.sql`: simulated `[TEST]` plans for the feed; re-run before a
   demo to refresh the times.

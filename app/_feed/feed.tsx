@@ -1,93 +1,186 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { isActiveState, isExpired, myState, type Plan } from "@/lib/plans";
+import { useCallback, useState } from "react";
+import { isActiveState, isExpired, myState, peopleIn, type Category, type Plan } from "@/lib/plans";
+import "./feed.css";
+import { Celebration, type CelebrationKind } from "./celebrate";
+import { IconCards, IconList, IconMap, IconPlus, IconUser } from "./icons";
+import { MapView } from "./map-view";
 import { PlanList } from "./plan-list";
+import { ProfileView } from "./profile-view";
 import { SwipeDeck } from "./swipe-deck";
-import { usePlanActions, usePromotionNotice } from "./use-plan-actions";
+import type { Tab } from "./tabs";
+import { usePlanActions, usePromotionNotice, type Promotion } from "./use-plan-actions";
 import { useLivePlans, useNow } from "./use-live";
 
-type Props = { initialPlans: Plan[]; userId: string; serverNow: number; initialError: string | null };
 
-export function Feed({ initialPlans, userId, serverNow, initialError }: Props) {
+type Props = {
+  initialPlans: Plan[];
+  userId: string;
+  serverNow: number;
+  initialError: string | null;
+  initialTab: Tab;
+  me: { name: string; email: string; isTest: boolean; hasProfile: boolean };
+};
+
+// The signed-in app: Discover (swipe), Map, Plans, Me, with a bottom tab bar.
+export function Feed({ initialPlans, userId, serverNow, initialError, initialTab, me }: Props) {
   const router = useRouter();
   const now = useNow(serverNow);
   const { plans, error, refetch } = useLivePlans(initialPlans);
-  const { join, leave, busy, toast, setToast } = usePlanActions(refetch);
-  usePromotionNotice(plans, userId, setToast);
-  const [view, setView] = useState<"swipe" | "list">("swipe");
-  // Plans swiped away in this visit. Skips are not saved anywhere.
-  const [skipped, setSkipped] = useState<Set<string>>(() => new Set());
+  const { join, leave, busy, toast } = usePlanActions(refetch);
+  const [tab, setTabState] = useState<Tab>(initialTab);
+  const [segment, setSegment] = useState<"upcoming" | "mine">("upcoming");
+  const [category, setCategory] = useState<Category | "all">("all");
+  const [celebration, setCelebration] = useState<{ kind: CelebrationKind; plan: Plan } | null>(null);
+  // Plans swiped away in this visit (most recent last). Skips are not saved anywhere.
+  const [skipped, setSkipped] = useState<string[]>([]);
   const [joining, setJoining] = useState<Set<string>>(() => new Set());
+
+  const setTab = (t: Tab) => {
+    setTabState(t);
+    // Keep the tab in the URL so "back" from a plan returns to it.
+    window.history.replaceState(null, "", t === "discover" ? "/" : `/?tab=${t}`);
+    window.scrollTo({ top: 0 });
+  };
+
+  const onPromoted = useCallback(
+    (p: Promotion) => setCelebration({ kind: p.from === "waitlisted" ? "promoted" : "approved", plan: p.plan }),
+    [],
+  );
+  usePromotionNotice(plans, userId, onPromoted);
 
   // Swipe deck: joinable plans only. Hidden: expired, cancelled, hosted by me,
   // and plans I already joined, requested or am waiting for.
-  const deck = plans.filter(
-    (p) =>
-      p.status !== "cancelled" &&
-      !isExpired(p, now) &&
-      p.host_id !== userId &&
-      !isActiveState(myState(p, userId)) &&
-      !skipped.has(p.id) &&
-      !joining.has(p.id),
-  );
+  const deck = plans
+    .filter(
+      (p) =>
+        p.status !== "cancelled" &&
+        !isExpired(p, now) &&
+        p.host_id !== userId &&
+        !isActiveState(myState(p, userId)) &&
+        !skipped.includes(p.id) &&
+        !joining.has(p.id) &&
+        (category === "all" || p.category === category),
+    )
+    .sort((a, b) => Date.parse(a.deadline) - Date.parse(b.deadline));
 
-  const without = (s: Set<string>, id: string) => {
-    const n = new Set(s);
-    n.delete(id);
-    return n;
-  };
-
-  const onJoin = async (plan: Plan) => {
+  const doJoin = async (plan: Plan) => {
     setJoining((s) => new Set(s).add(plan.id));
-    const ok = await join(plan.id);
+    const result = await join(plan.id, { quiet: true });
     // join() waits for the refetch, so on success my new state already keeps the
-    // card out of the deck. On failure it stays with the skipped ones.
-    if (!ok) setSkipped((s) => new Set(s).add(plan.id));
-    setJoining((s) => without(s, plan.id));
+    // card out of the deck. On failure it goes with the skipped ones.
+    if (result) setCelebration({ kind: result, plan });
+    else setSkipped((s) => [...s, plan.id]);
+    setJoining((s) => {
+      const n = new Set(s);
+      n.delete(plan.id);
+      return n;
+    });
   };
 
-  const shownError = error ?? initialError;
+  const inCount = plans.filter((p) => isActiveState(myState(p, userId))).length;
+  const toApprove = plans
+    .filter((p) => p.host_id === userId)
+    .reduce((n, p) => n + peopleIn(p, "requested").length, 0);
+  const rawError = error ?? initialError;
+  const shownError =
+    rawError && /failed to fetch|network|load failed/i.test(rawError)
+      ? "Can't reach the server right now. Showing the last plans we loaded."
+      : rawError && `Could not refresh plans: ${rawError}`;
+
+  const tabs: { key: Tab; label: string; Icon: typeof IconCards; badge?: number }[] = [
+    { key: "discover", label: "Discover", Icon: IconCards },
+    { key: "map", label: "Map", Icon: IconMap },
+    { key: "plans", label: "Plans", Icon: IconList, badge: inCount || undefined },
+    { key: "me", label: "Me", Icon: IconUser, badge: toApprove || undefined },
+  ];
 
   return (
-    <>
-      <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={view === "swipe"} className={view === "swipe" ? "on" : ""} onClick={() => setView("swipe")}>
-          Swipe
-        </button>
-        <button role="tab" aria-selected={view === "list"} className={view === "list" ? "on" : ""} onClick={() => setView("list")}>
-          List
-        </button>
-      </div>
-
-      {shownError && <p className="error">Could not load plans: {shownError}</p>}
-
-      {view === "swipe" ? (
-        <SwipeDeck
-          plans={deck}
-          now={now}
-          onJoin={onJoin}
-          onSkip={(p) => setSkipped((s) => new Set(s).add(p.id))}
-          onOpen={(p) => router.push(`/plans/${p.id}`)}
-          onReset={() => setSkipped(new Set())}
-          skippedCount={skipped.size}
-        />
-      ) : (
-        <PlanList
-          plans={plans}
-          now={now}
-          userId={userId}
-          busy={busy}
-          onLeave={(p) => leave(p.id, myState(p, userId))}
-        />
+    <div className={`app tab-${tab}`}>
+      {tab !== "map" && (
+        <header className="topbar">
+          <span className="brand-mark" aria-hidden>
+            <span className="logo">W?</span>
+          </span>
+          <span className="wordmark">Who&apos;s In?</span>
+          <Link href="/new" className="icon-button grad-bg" aria-label="Post a plan">
+            <IconPlus size={20} />
+          </Link>
+        </header>
       )}
+
+      <main className="app-main">
+        {shownError && <p className="banner-error">{shownError}</p>}
+        {!me.hasProfile && (
+          <p className="banner-error">No profile row for this user yet. Seed profiles (task 2) before the demo.</p>
+        )}
+
+        {tab === "discover" && (
+          <SwipeDeck
+            plans={deck}
+            now={now}
+            userId={userId}
+            category={category}
+            onCategory={setCategory}
+            onJoin={doJoin}
+            onSkip={(p) => setSkipped((s) => [...s, p.id])}
+            onOpen={(p) => router.push(`/plans/${p.id}`)}
+            onRewind={() => setSkipped((s) => s.slice(0, -1))}
+            canRewind={skipped.length > 0}
+            onReset={() => setSkipped([])}
+            skippedCount={skipped.length}
+          />
+        )}
+        {tab === "map" && <MapView plans={plans} now={now} userId={userId} busy={busy} onJoin={doJoin} />}
+        {tab === "plans" && (
+          <PlanList
+            plans={plans}
+            now={now}
+            userId={userId}
+            busy={busy}
+            onLeave={(p) => leave(p.id, myState(p, userId))}
+            segment={segment}
+            onSegment={setSegment}
+          />
+        )}
+        {tab === "me" && <ProfileView plans={plans} userId={userId} name={me.name} email={me.email} isTest={me.isTest} />}
+      </main>
+
+      <nav className="tabbar" aria-label="Main">
+        {tabs.map(({ key, label, Icon, badge }) => (
+          <button
+            key={key}
+            className={tab === key ? "on" : ""}
+            aria-current={tab === key ? "page" : undefined}
+            onClick={() => setTab(key)}
+          >
+            <span className="tab-icon">
+              <Icon size={24} />
+              {badge ? <span className="tab-badge">{badge}</span> : null}
+            </span>
+            <span className="tab-label">{label}</span>
+          </button>
+        ))}
+      </nav>
 
       {toast && (
         <div className={`toast ${toast.tone}`} role="status">
           {toast.text}
         </div>
       )}
-    </>
+
+      {celebration && (
+        <Celebration
+          kind={celebration.kind}
+          plan={celebration.plan}
+          now={now}
+          myName={me.name}
+          onClose={() => setCelebration(null)}
+        />
+      )}
+    </div>
   );
 }

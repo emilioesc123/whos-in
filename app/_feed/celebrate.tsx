@@ -1,0 +1,129 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect } from "react";
+import { CATEGORY_GRADIENT, hkClock, hkDayLabel, splitTitle, type Plan } from "@/lib/plans";
+import { CategoryIcon } from "./icons";
+import { Avatar } from "./plan-card";
+
+export type CelebrationKind = "joined" | "waitlisted" | "requested" | "promoted" | "approved";
+
+const COPY: Record<CelebrationKind, { title: string; sub: string }> = {
+  joined: { title: "You're in!", sub: "Your place is saved. See you there." },
+  promoted: { title: "A place opened up!", sub: "Someone left and you moved in from the waiting list." },
+  approved: { title: "You're approved!", sub: "The host let you in." },
+  waitlisted: { title: "You're on the waiting list", sub: "It's full right now. If someone leaves, you move in automatically." },
+  requested: { title: "Request sent", sub: "The host needs to approve you. We'll update this live." },
+};
+
+const CONFETTI = ["#ff4d8d", "#ffb020", "#21d07a", "#3b82f6", "#a855f7", "#ffffff"];
+
+// Deterministic "random" so render stays pure.
+const rnd = (i: number, salt: number) => {
+  const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+export function Celebration({
+  kind,
+  plan,
+  now,
+  myName,
+  onClose,
+  inPlan,
+}: {
+  kind: CelebrationKind;
+  plan: Plan;
+  now: number;
+  myName: string;
+  onClose: () => void;
+  inPlan?: boolean; // shown on the plan page itself
+}) {
+  const { title } = splitTitle(plan.activity);
+  const [c1, c2] = CATEGORY_GRADIENT[plan.category] ?? ["#6366f1", "#ec4899"];
+  const happy = kind === "joined" || kind === "promoted" || kind === "approved";
+  const copy = COPY[kind];
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div
+      className={`celebrate ${happy ? "happy" : kind}`}
+      style={{ "--c1": c1, "--c2": c2 } as React.CSSProperties}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="celebrate-title"
+    >
+      {happy && (
+        <div className="confetti" aria-hidden>
+          {Array.from({ length: 42 }, (_, i) => (
+            <i
+              key={i}
+              style={
+                {
+                  "--x": `${rnd(i, 1) * 100}%`,
+                  "--d": `${rnd(i, 2) * 0.9}s`,
+                  "--t": `${2.2 + rnd(i, 3) * 1.6}s`,
+                  "--r": `${rnd(i, 4) * 720 - 360}deg`,
+                  "--s": `${rnd(i, 5) * 60 - 30}px`,
+                  background: CONFETTI[i % CONFETTI.length],
+                  width: `${6 + rnd(i, 6) * 6}px`,
+                  height: `${10 + rnd(i, 7) * 8}px`,
+                  borderRadius: i % 3 === 0 ? "50%" : "2px",
+                } as React.CSSProperties
+              }
+            />
+          ))}
+        </div>
+      )}
+
+      <div className="celebrate-body">
+        <div className="celebrate-faces" aria-hidden>
+          <span className="face left">
+            <Avatar name={myName} size={88} you />
+          </span>
+          <span className="face-icon">
+            <CategoryIcon category={plan.category} size={26} />
+          </span>
+          <span className="face right">
+            <Avatar name={plan.host?.display_name} size={88} />
+          </span>
+        </div>
+
+        <h2 id="celebrate-title" className="celebrate-title">
+          {copy.title}
+        </h2>
+        <p className="celebrate-plan">
+          {title} · {hkDayLabel(plan.starts_at, now)} {hkClock(plan.starts_at)}
+        </p>
+        <p className="celebrate-sub">{copy.sub}</p>
+
+        <div className="celebrate-actions">
+          {inPlan ? (
+            <>
+              <button className="button white" onClick={onClose} autoFocus>
+                Done
+              </button>
+              <Link href="/" className="button ghost-white">
+                Back to Discover
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link href={`/plans/${plan.id}`} className="button white" onClick={onClose}>
+                Open plan
+              </Link>
+              <button className="button ghost-white" onClick={onClose} autoFocus>
+                Keep swiping
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

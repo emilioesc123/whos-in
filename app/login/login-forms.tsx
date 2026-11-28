@@ -5,45 +5,60 @@ import { signInAsTestAccount, signInWithPassword, type LoginState } from "./acti
 
 const initial: LoginState = {};
 
+// "test3@whosin.test" -> "T3"
+function initialsFor(email: string) {
+  const local = email.split("@")[0] ?? "?";
+  const digits = local.match(/\d+$/)?.[0];
+  return (local[0] + (digits ?? local[1] ?? "")).toUpperCase();
+}
+
 export function TestAccountButtons({ emails }: { emails: string[] }) {
   const [state, action, pending] = useActionState(signInAsTestAccount, initial);
   return (
-    <section className="card">
-      <h2>
-        Test accounts <span className="badge">TEST</span>
-      </h2>
-      <p className="muted">Simulated users for the demo. Tap one to sign in.</p>
-      <form action={action} className="stack">
+    <div className="login-block">
+      <div className="login-block-head">
+        <h2>Demo accounts</h2>
+        <span className="badge">TEST</span>
+      </div>
+      <p className="login-muted">Simulated users for the demo. Tap one to sign in.</p>
+      <form action={action} className="test-grid">
         {emails.map((email) => (
-          <button key={email} name="email" value={email} disabled={pending} className="button secondary">
-            {email}
+          <button key={email} name="email" value={email} disabled={pending} className="test-account" title={email}>
+            <span className="test-avatar">{initialsFor(email)}</span>
+            <span className="test-email">{email.split("@")[0]}</span>
           </button>
         ))}
       </form>
-      {state.error && <p className="error" role="alert">{state.error}</p>}
-    </section>
+      {pending && <p className="login-muted">Signing in…</p>}
+      {state.error && (
+        <p className="login-error" role="alert">
+          {state.error}
+        </p>
+      )}
+    </div>
   );
 }
 
 export function PasswordForm() {
   const [state, action, pending] = useActionState(signInWithPassword, initial);
   return (
-    <section className="card">
-      <h2>Sign in with email</h2>
-      <form action={action} className="stack">
-        <label>
-          Email
-          <input name="email" type="email" autoComplete="email" inputMode="email" required />
-        </label>
-        <label>
-          Password
-          <input name="password" type="password" autoComplete="current-password" required />
-        </label>
-        <button className="button" disabled={pending}>
-          {pending ? "Signing in..." : "Sign in"}
-        </button>
-      </form>
-      {state.error && <p className="error" role="alert">{state.error}</p>}
-    </section>
+    <form action={action} className="login-block login-form">
+      <label className="field">
+        <span>Email</span>
+        <input name="email" type="email" autoComplete="email" inputMode="email" placeholder="you@link.cuhk.edu.hk" required />
+      </label>
+      <label className="field">
+        <span>Password</span>
+        <input name="password" type="password" autoComplete="current-password" placeholder="••••••••" required />
+      </label>
+      <button className="login-submit" disabled={pending}>
+        {pending ? "Signing in…" : "Sign in"}
+      </button>
+      {state.error && (
+        <p className="login-error" role="alert">
+          {state.error}
+        </p>
+      )}
+    </form>
   );
 }

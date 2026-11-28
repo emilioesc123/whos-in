@@ -77,6 +77,44 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   board_game: "Board games",
 };
 
+// Accent colour per category (pins, chips) and a two-stop gradient (cards).
+export const CATEGORY_COLOR: Record<Category, string> = {
+  sport: "#10b981",
+  meal: "#f97316",
+  study: "#3b82f6",
+  board_game: "#a855f7",
+};
+
+export const CATEGORY_GRADIENT: Record<Category, [string, string]> = {
+  sport: ["#00c48c", "#0284c7"],
+  meal: ["#ff9f1c", "#ff3d6e"],
+  study: ["#4f7cff", "#7c3aed"],
+  board_game: ["#a855f7", "#ec4899"],
+};
+
+// Simulated plans start with "[TEST]". Keep the label visible, but as a badge.
+export function splitTitle(activity: string) {
+  const m = activity.match(/^\s*\[TEST\]\s*/i);
+  return { isTest: Boolean(m), title: m ? activity.slice(m[0].length) : activity };
+}
+
+export function initials(name: string | null | undefined) {
+  const words = (name ?? "?").replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/);
+  const first = words[0] ?? "?";
+  const last = words[words.length - 1] ?? "";
+  // "Test test3" -> "T3", so numbered test accounts stay distinguishable.
+  const digits = last.match(/\d+$/)?.[0];
+  if (digits) return (first[0] + digits).toUpperCase().slice(0, 3);
+  const letters = words.length > 1 ? first[0] + last[0] : first.slice(0, 2);
+  return (letters || "?").toUpperCase();
+}
+
+// Minutes left to join, or null once the deadline passed.
+export function minutesToDeadline(plan: Plan, now: number) {
+  const ms = Date.parse(plan.deadline) - now;
+  return ms > 0 ? Math.floor(ms / 60_000) : null;
+}
+
 export function joinedCount(plan: Plan) {
   return plan.participations.filter((p) => p.state === "joined").length;
 }
@@ -150,6 +188,7 @@ export function rpcErrorMessage(message: string, action: "join" | "leave" | "app
   if (message.includes("no pending request")) return "That request was already handled.";
   if (message.includes("joining is blocked")) return "Joining is paused on your account.";
   if (message.includes("not signed in")) return "Please sign in again.";
+  if (/failed to fetch|network|load failed/i.test(message)) return "Can't reach the server. Check your connection and try again.";
   const verb = action === "join" ? "join" : action === "leave" ? "leave" : "approve";
   return `Could not ${verb}: ${message}`;
 }
@@ -191,6 +230,17 @@ export function formatHkTime(iso: string, now: number) {
   const offset = hkDayOffset(iso, now);
   const day = offset === 0 ? "Today" : offset === 1 ? "Tomorrow" : dateFmt.format(new Date(iso));
   return `${day} ${timeFmt.format(new Date(iso))}`;
+}
+
+// "Today", "Tomorrow" or "Mon 30 Nov" in Hong Kong.
+export function hkDayLabel(t: number | string, now: number) {
+  const offset = hkDayOffset(t, now);
+  return offset === 0 ? "Today" : offset === 1 ? "Tomorrow" : dateFmt.format(new Date(t));
+}
+
+// "18:30" in Hong Kong.
+export function hkClock(iso: string) {
+  return timeFmt.format(new Date(iso));
 }
 
 export function formatCountdown(iso: string, now: number) {

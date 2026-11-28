@@ -1,45 +1,36 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { fetchUpcomingPlans } from "@/lib/plans";
 import { Feed } from "./_feed/feed";
-import { signOut } from "./login/actions";
+import { TABS, type Tab } from "./_feed/tabs";
 
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims) redirect("/login");
 
   const userId = claims.claims.sub;
-  const [{ data: profile, error: profileError }, { plans, error, fetchedAt }] = await Promise.all([
+  const email = String(claims.claims.email ?? "");
+  const [{ tab }, { data: profile, error: profileError }, { plans, error, fetchedAt }] = await Promise.all([
+    searchParams,
     supabase.from("profiles").select("display_name, is_test").eq("id", userId).maybeSingle(),
     fetchUpcomingPlans(supabase),
   ]);
+  const initialTab: Tab = TABS.includes(tab as Tab) ? (tab as Tab) : "discover";
 
   return (
-    <main className="page">
-      <header className="row">
-        <div>
-          <h1>Who&apos;s In?</h1>
-          <p className="muted small">
-            {profile?.display_name ?? claims.claims.email}
-            {profile?.is_test && <span className="badge">TEST</span>}
-          </p>
-        </div>
-        <div className="row">
-          <Link href="/new" className="button small">Post a plan</Link>
-          <form action={signOut}>
-            <button className="button secondary small">Sign out</button>
-          </form>
-        </div>
-      </header>
-
-      {profileError && <p className="error">Could not read profiles: {profileError.message}</p>}
-      {!profileError && !profile && (
-        <p className="error">No profile row for this user yet. Seed profiles (task 2) before the demo.</p>
-      )}
-
-      <Feed initialPlans={plans} userId={userId} serverNow={fetchedAt} initialError={error} />
-    </main>
+    <Feed
+      initialPlans={plans}
+      userId={userId}
+      serverNow={fetchedAt}
+      initialError={error ?? (profileError ? `profiles: ${profileError.message}` : null)}
+      initialTab={initialTab}
+      me={{
+        name: profile?.display_name ?? email,
+        email,
+        isTest: Boolean(profile?.is_test),
+        hasProfile: Boolean(profile) || Boolean(profileError),
+      }}
+    />
   );
 }

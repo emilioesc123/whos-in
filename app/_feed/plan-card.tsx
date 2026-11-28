@@ -1,92 +1,109 @@
+// Small shared pieces: avatar, capacity ring and the compact plan row.
 import {
-  CATEGORY_LABEL,
+  CATEGORY_COLOR,
   STATE_LABEL,
-  formatCountdown,
-  formatHkTime,
-  joinedCount,
+  hkClock,
+  initials,
+  minutesToDeadline,
+  peopleIn,
+  splitTitle,
   statusInfo,
-  waitlistCount,
   type ParticipationState,
   type Plan,
 } from "@/lib/plans";
+import { CategoryIcon, IconChevronRight } from "./icons";
 
-type Props = {
+export function Avatar({ name, size = 32, you }: { name: string | null | undefined; size?: number; you?: boolean }) {
+  return (
+    <span
+      className={`avatar${you ? " you" : ""}`}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}
+      title={name ?? undefined}
+    >
+      {initials(name)}
+    </span>
+  );
+}
+
+export function MineBadges({ mine, hosting }: { mine?: ParticipationState | null; hosting?: boolean }) {
+  if (!hosting && (!mine || mine === "left")) return null;
+  return (
+    <span className="badges">
+      {hosting && <span className="pill hosting">Hosting</span>}
+      {mine && mine !== "left" && <span className={`pill ${mine}`}>{STATE_LABEL[mine]}</span>}
+    </span>
+  );
+}
+
+// Progress ring with "3/5" inside.
+export function CapacityRing({ plan, size = 48 }: { plan: Plan; size?: number }) {
+  const joined = peopleIn(plan, "joined").length;
+  const r = 20;
+  const c = 2 * Math.PI * r;
+  const frac = Math.min(1, joined / plan.capacity);
+  return (
+    <span
+      className={`ring${frac >= 1 ? " full" : ""}`}
+      style={{ width: size, height: size, "--cat": CATEGORY_COLOR[plan.category] } as React.CSSProperties}
+      aria-label={`${joined} of ${plan.capacity} places filled`}
+    >
+      <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden>
+        <circle cx="24" cy="24" r={r} className="ring-bg" />
+        {frac > 0 && (
+          <circle
+            cx="24"
+            cy="24"
+            r={r}
+            className="ring-fg"
+            strokeDasharray={`${c * frac} ${c}`}
+            transform="rotate(-90 24 24)"
+          />
+        )}
+      </svg>
+      <span className="ring-label">
+        {joined}/{plan.capacity}
+      </span>
+    </span>
+  );
+}
+
+// Compact iOS-style row for lists.
+export function PlanRow({
+  plan,
+  now,
+  mine,
+  hosting,
+}: {
   plan: Plan;
   now: number;
   mine?: ParticipationState | null;
   hosting?: boolean;
-  compact?: boolean;
-};
-
-export function PlanCard({ plan, now, mine, hosting, compact }: Props) {
-  const joined = joinedCount(plan);
-  const waiting = waitlistCount(plan);
+}) {
+  const { isTest, title } = splitTitle(plan.activity);
   const status = statusInfo(plan, now);
-  const pct = Math.min(100, Math.round((joined / plan.capacity) * 100));
-
+  const left = minutesToDeadline(plan, now);
+  const urgent = left !== null && left < 60 && plan.status === "open";
   return (
-    <article className={`plan-card${compact ? " compact" : ""}`}>
-      <div className="row plan-top">
-        <span className="chip">{CATEGORY_LABEL[plan.category] ?? plan.category}</span>
-        <span className={`status ${status.tone}`}>{status.label}</span>
+    <article className="pr" style={{ "--cat": CATEGORY_COLOR[plan.category] } as React.CSSProperties}>
+      <span className="pr-icon">
+        <CategoryIcon category={plan.category} size={22} />
+      </span>
+      <div className="pr-main">
+        <h3 className="pr-title">
+          {title}
+          {isTest && <span className="test-tag">TEST</span>}
+        </h3>
+        <p className="pr-meta">
+          <strong>{hkClock(plan.starts_at)}</strong> · {plan.area}
+        </p>
+        <p className="pr-tags">
+          <span className={`status ${status.tone}`}>{status.label}</span>
+          {urgent && <span className="pill urgent">{left} min to join</span>}
+          <MineBadges mine={mine} hosting={hosting} />
+        </p>
       </div>
-
-      <h3 className="plan-title">{plan.activity}</h3>
-
-      <dl className="facts">
-        <div>
-          <dt>When</dt>
-          <dd>{formatHkTime(plan.starts_at, now)}</dd>
-        </div>
-        <div>
-          <dt>Where</dt>
-          <dd>
-            {plan.area}
-            {plan.venue_note ? ` · ${plan.venue_note}` : ""}
-          </dd>
-        </div>
-        {plan.level && (
-          <div>
-            <dt>Level</dt>
-            <dd>{plan.level}</dd>
-          </div>
-        )}
-        <div>
-          <dt>Join by</dt>
-          <dd>
-            {formatHkTime(plan.deadline, now)} ({formatCountdown(plan.deadline, now)})
-          </dd>
-        </div>
-        {!compact && plan.host && (
-          <div>
-            <dt>Host</dt>
-            <dd>{plan.host.display_name}</dd>
-          </div>
-        )}
-      </dl>
-
-      <div className="capacity" aria-label={`${joined} of ${plan.capacity} places filled`}>
-        <div className="row">
-          <strong>
-            {joined} of {plan.capacity} places filled
-          </strong>
-          {waiting > 0 && <span className="muted">{waiting} waiting</span>}
-        </div>
-        <div className="bar">
-          <div className="bar-fill" style={{ width: `${pct}%` }} />
-        </div>
-        <span className="muted small">
-          Confirms at {plan.min_joiners}
-          {plan.needs_approval ? " · host approves joiners" : ""}
-        </span>
-      </div>
-
-      {(hosting || mine) && (
-        <div className="row mine">
-          {hosting && <span className="pill">Hosting</span>}
-          {mine && mine !== "left" && <span className={`pill ${mine}`}>{STATE_LABEL[mine]}</span>}
-        </div>
-      )}
+      <CapacityRing plan={plan} size={46} />
+      <IconChevronRight size={16} className="pr-chev" />
     </article>
   );
 }

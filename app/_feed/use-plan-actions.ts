@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
   approveMessage,
@@ -12,6 +12,7 @@ import {
 } from "@/lib/plans";
 
 export type Toast = { text: string; tone: "good" | "info" | "bad" };
+export type JoinResult = "joined" | "requested" | "waitlisted";
 
 // Join, leave and approve go only through the SQL functions
 // (join_plan, leave_plan, approve_request). Never write participations here.
@@ -22,7 +23,7 @@ export function usePlanActions(onDone?: () => Promise<void>) {
 
   useEffect(() => {
     if (!toast) return;
-    const id = setTimeout(() => setToast(null), 4000);
+    const id = setTimeout(() => setToast(null), 3800);
     return () => clearTimeout(id);
   }, [toast]);
 
@@ -39,17 +40,19 @@ export function usePlanActions(onDone?: () => Promise<void>) {
     }
   };
 
-  const join = (planId: string) =>
-    track(`join:${planId}`, async () => {
+  // Returns the result ("joined" | "requested" | "waitlisted"), or null on error.
+  // With quiet, a success shows no toast (the caller shows a celebration).
+  const join = (planId: string, opts?: { quiet?: boolean }) =>
+    track(`join:${planId}`, async (): Promise<JoinResult | null> => {
       const { data, error } = await createClient().rpc("join_plan", { p: planId });
       if (error) {
         setToast({ text: rpcErrorMessage(error.message, "join"), tone: "bad" });
-        return false;
+        return null;
       }
-      const result = String(data);
-      setToast({ text: joinMessage(result), tone: result === "joined" ? "good" : "info" });
+      const result = String(data) as JoinResult;
+      if (!opts?.quiet) setToast({ text: joinMessage(result), tone: result === "joined" ? "good" : "info" });
       await onDone?.();
-      return true;
+      return result;
     });
 
   // `was` is my state before leaving, only used for the message.
@@ -63,7 +66,7 @@ export function usePlanActions(onDone?: () => Promise<void>) {
       setToast({
         text:
           was === "joined"
-            ? "You left. If someone is on the waiting list, they take your place."
+            ? "You left. If someone is waiting, they take your place."
             : was === "requested"
               ? "Request withdrawn."
               : "You left the waiting list.",
@@ -90,14 +93,16 @@ export function usePlanActions(onDone?: () => Promise<void>) {
   return { join, leave, approve, busy, toast, setToast };
 }
 
-// Shows a toast when realtime moves me from the waiting list (or a request)
-// into the plan, e.g. after someone else leaves or the host approves me.
-export function usePromotionNotice(
-  plans: Plan[],
-  userId: string,
-  notify: (t: Toast) => void,
-) {
+export type Promotion = { plan: Plan; from: "waitlisted" | "requested" };
+
+// Calls onPromoted when realtime moves me from the waiting list (or a request)
+// into a plan, e.g. after someone else leaves or the host approves me.
+export function usePromotionNotice(plans: Plan[], userId: string, onPromoted: (p: Promotion) => void) {
   const prev = useRef<Map<string, ParticipationState | null> | null>(null);
+  const cb = useRef(onPromoted);
+  useEffect(() => {
+    cb.current = onPromoted;
+  });
   useEffect(() => {
     const current = new Map(plans.map((p) => [p.id, myState(p, userId)]));
     const before = prev.current;
@@ -106,14 +111,19 @@ export function usePromotionNotice(
     for (const p of plans) {
       const was = before.get(p.id);
       if ((was === "waitlisted" || was === "requested") && current.get(p.id) === "joined") {
-        notify({
-          text:
-            was === "waitlisted"
-              ? `A place opened up: you're in "${p.activity}"!`
-              : `The host approved you: you're in "${p.activity}"!`,
-          tone: "good",
-        });
+        cb.current({ plan: p, from: was });
       }
     }
-  }, [plans, userId, notify]);
+  }, [plans, userId]);
+}
+
+// Light haptic tick where supported (Android Chrome). iOS Safari ignores it.
+export function useHaptic() {
+  return useCallback((ms = 12) => {
+    try {
+      if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(ms);
+    } catch {
+      // Not supported: nothing to do.
+    }
+  }, []);
 }
