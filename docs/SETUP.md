@@ -63,6 +63,17 @@ on the same Wi-Fi.
 3. Open `/new`, type a plan, press **Fill the form with AI**, review, post.
    If the key or model is wrong, the page says so and the form still works by hand.
 
+## 6. Deadline job (task 5)
+Every minute, plans whose sign-up deadline has passed are closed: confirmed if they
+reached the minimum, otherwise cancelled. It runs inside Supabase with pg_cron
+(Vercel's free plan only allows a daily cron job).
+1. Supabase -> SQL Editor -> New query -> paste `supabase/cron.sql` -> Run.
+   If it says pg_cron is not available, first enable it in
+   Database -> Extensions (search "pg_cron"), then run it again.
+2. Wait two minutes, then run
+   `select status, start_time from cron.job_run_details order by start_time desc limit 5;`
+   Each row should say `succeeded`.
+
 ## Code map
 - `lib/supabase/client.ts`: browser client (Client Components, realtime).
 - `lib/supabase/server.ts`: server client (Server Components, Server Actions).
