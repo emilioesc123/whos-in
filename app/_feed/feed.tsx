@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { interestScore, isActiveState, isExpired, myState, peopleIn, type Category, type Plan } from "@/lib/plans";
 import "./feed.css";
 import { Celebration, type CelebrationKind } from "./celebrate";
 import { IconCards, IconList, IconMap, IconPlus, IconUser } from "./icons";
 import { MapView } from "./map-view";
+import { Onboarding, tutorialSeen } from "./onboarding";
 import { PlanList } from "./plan-list";
 import { ProfileView } from "./profile-view";
 import { SwipeDeck } from "./swipe-deck";
@@ -36,6 +37,14 @@ export function Feed({ initialPlans, userId, serverNow, initialError, initialTab
   const [segment, setSegment] = useState<"upcoming" | "mine">("upcoming");
   const [category, setCategory] = useState<Category | "all">("all");
   const [interests, setInterests] = useState<string[]>(me.interests);
+  const [showTutorial, setShowTutorial] = useState(false);
+  // First visit on this browser: show the 3-step intro.
+  // (after a short pause, so the app paints first).
+  useEffect(() => {
+    if (tutorialSeen()) return;
+    const t = setTimeout(() => setShowTutorial(true), 350);
+    return () => clearTimeout(t);
+  }, []);
   const [celebration, setCelebration] = useState<{ kind: CelebrationKind; plan: Plan } | null>(null);
   // Plans swiped away in this visit (most recent last). Skips are not saved anywhere.
   const [skipped, setSkipped] = useState<string[]>([]);
@@ -164,6 +173,7 @@ export function Feed({ initialPlans, userId, serverNow, initialError, initialTab
             onInterests={setInterests}
             attendancePlans={attendancePlans}
             onToast={setToast}
+            onTutorial={() => setShowTutorial(true)}
           />
         )}
       </main>
@@ -190,6 +200,8 @@ export function Feed({ initialPlans, userId, serverNow, initialError, initialTab
           {toast.text}
         </div>
       )}
+
+      {showTutorial && <Onboarding onDone={() => setShowTutorial(false)} />}
 
       {celebration && (
         <Celebration
