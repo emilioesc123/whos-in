@@ -863,7 +863,7 @@ a.inset-row:active, button.inset-row:active { background: color-mix(in srgb, var
 .detail-hero { position: relative; height: calc(330px + var(--safe-t)); color: #fff; overflow: hidden; }
 .hero-scene .scene-art { top: calc(34px + var(--safe-t)); width: 190px; }
 .back-btn { position: absolute; top: calc(12px + var(--safe-t)); left: 14px; z-index: 3; }
-.hero-status { position: absolute; top: calc(18px + var(--safe-t)); right: 14px; z-index: 3; }
+
 .hero-text {
   position: absolute;
   left: 0;
@@ -1161,3 +1161,42 @@ a.inset-row:active, button.inset-row:active { background: color-mix(in srgb, var
 @media (prefers-reduced-motion: reduce) {
   .mascot *, .bubble { animation: none !important; }
 }
+
+/* Share / calendar */
+.share-btn { position: absolute; top: calc(12px + var(--safe-t)); right: 14px; z-index: 3; }
+.hero-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.quick-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.qa-btn {
+  font: inherit;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  border-radius: 14px;
+  border: none;
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.qa-btn:active { transform: scale(0.97); }
+.celebrate-mini { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+.mini-btn {
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  cursor: pointer;
+}
+.mini-btn:active { transform: scale(0.96); }
+.celebrate-note { margin: 0; font-weight: 700; }

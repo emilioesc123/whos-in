@@ -180,3 +180,12 @@
 @media (prefers-reduced-motion: reduce) {
   .float-card, .login-logo, .login-sheet { animation: none; }
 }
+.login-invite {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #7b5cff;
+  background: color-mix(in srgb, #7b5cff 10%, var(--surface));
+}

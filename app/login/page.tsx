@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { safeNext } from "@/lib/safe-next";
 import { testAccountEmails } from "@/lib/test-accounts";
 import "./login.css";
 import { PasswordForm, TestAccountButtons } from "./login-forms";
@@ -7,8 +8,10 @@ import { PasswordForm, TestAccountButtons } from "./login-forms";
 export const metadata: Metadata = { title: "Sign in | Who's In?" };
 
 // Rendered per request so env var changes apply without a rebuild.
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   await connection();
+  const target = safeNext((await searchParams).next);
+  const next = target === "/" ? undefined : target;
   const emails = testAccountEmails();
   return (
     <main className="login">
@@ -34,13 +37,14 @@ export default async function LoginPage() {
       </section>
 
       <section className="login-sheet">
-        {emails.length > 0 && <TestAccountButtons emails={emails} />}
+        {next?.startsWith("/plans/") && <p className="login-invite">Sign in to see the plan you were invited to.</p>}
+        {emails.length > 0 && <TestAccountButtons emails={emails} next={next} />}
         {emails.length > 0 && (
           <div className="login-divider">
             <span>or sign in with email</span>
           </div>
         )}
-        <PasswordForm />
+        <PasswordForm next={next} />
         <p className="login-fine">SEEM3680 Group 02 prototype.</p>
       </section>
     </main>

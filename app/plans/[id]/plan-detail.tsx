@@ -28,8 +28,10 @@ import "../../_feed/feed.css";
 import {
   CategoryIcon,
   IconArrowLeft,
+  IconCalendar,
   IconChat,
   IconChevronRight,
+  IconShare,
   IconClock,
   IconExternal,
   IconHourglass,
@@ -38,6 +40,7 @@ import {
   IconUsers,
 } from "../../_feed/icons";
 import { LeaveButton } from "../../_feed/leave-button";
+import { addToCalendar, shareMessage, sharePlan } from "../../_feed/plan-links";
 import { Avatar } from "../../_feed/plan-card";
 import { Scene } from "../../_feed/scene";
 import { usePlanActions, usePromotionNotice, type Promotion } from "../../_feed/use-plan-actions";
@@ -56,7 +59,7 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
   const router = useRouter();
   const now = useNow(serverNow);
   const { plan, refetch } = useLivePlan(initialPlan);
-  const { join, leave, approve, busy, toast } = usePlanActions(refetch);
+  const { join, leave, approve, busy, toast, setToast } = usePlanActions(refetch);
   const [celebration, setCelebration] = useState<CelebrationKind | null>(null);
   const asList = useMemo(() => [plan], [plan]);
   const onPromoted = useCallback((p: Promotion) => setCelebration(p.from === "waitlisted" ? "promoted" : "approved"), []);
@@ -99,6 +102,12 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
     if (result) setCelebration(result);
   };
 
+  const share = async () => {
+    const msg = shareMessage(await sharePlan(plan, now));
+    if (msg) setToast(msg);
+  };
+  const inPlan = hosting || mine === "joined";
+
   const joinLabel = plan.needs_approval ? "Request to join" : full ? "Join waiting list" : "Join plan";
 
   return (
@@ -108,11 +117,16 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
         <button className="circle-btn glass back-btn" onClick={goBack} aria-label="Back">
           <IconArrowLeft size={20} />
         </button>
-        <span className={`glass-pill status-${status.tone} hero-status`}>{status.label}</span>
+        <button className="circle-btn glass share-btn" onClick={share} aria-label="Share this plan">
+          <IconShare size={19} />
+        </button>
         <div className="hero-text">
-          <span className="glass-pill">
-            <CategoryIcon category={plan.category} size={14} />
-            {CATEGORY_LABEL[plan.category]}
+          <span className="hero-pills">
+            <span className="glass-pill">
+              <CategoryIcon category={plan.category} size={14} />
+              {CATEGORY_LABEL[plan.category]}
+            </span>
+            <span className={`glass-pill status-${status.tone}`}>{status.label}</span>
           </span>
           <h1 className="hero-title">
             {title}
@@ -189,6 +203,21 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
               {mine === "requested" && "The host needs to approve you. This page updates live."}
             </p>
           </section>
+        )}
+
+        {(inPlan || isActiveState(mine)) && !started && (
+          <div className="quick-actions">
+            {inPlan && (
+              <button className="qa-btn" onClick={() => addToCalendar(plan)}>
+                <IconCalendar size={20} />
+                Add to calendar
+              </button>
+            )}
+            <button className="qa-btn" onClick={share}>
+              <IconShare size={20} />
+              Invite friends
+            </button>
+          </div>
         )}
 
         {canChat(plan, userId) ? (

@@ -12,7 +12,7 @@ function initialsFor(email: string) {
   return (local[0] + (digits ?? local[1] ?? "")).toUpperCase();
 }
 
-export function TestAccountButtons({ emails }: { emails: string[] }) {
+export function TestAccountButtons({ emails, next }: { emails: string[]; next?: string }) {
   const [state, action, pending] = useActionState(signInAsTestAccount, initial);
   return (
     <div className="login-block">
@@ -22,6 +22,7 @@ export function TestAccountButtons({ emails }: { emails: string[] }) {
       </div>
       <p className="login-muted">Simulated users for the demo. Tap one to sign in.</p>
       <form action={action} className="test-grid">
+        {next && <input type="hidden" name="next" value={next} />}
         {emails.map((email) => (
           <button key={email} name="email" value={email} disabled={pending} className="test-account" title={email}>
             <span className="test-avatar">{initialsFor(email)}</span>
@@ -39,10 +40,11 @@ export function TestAccountButtons({ emails }: { emails: string[] }) {
   );
 }
 
-export function PasswordForm() {
+export function PasswordForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState(signInWithPassword, initial);
   return (
     <form action={action} className="login-block login-form">
+      {next && <input type="hidden" name="next" value={next} />}
       <label className="field">
         <span>Email</span>
         <input name="email" type="email" autoComplete="email" inputMode="email" placeholder="you@link.cuhk.edu.hk" required />

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { safeNext } from "../safe-next";
 import { supabaseEnv } from "./env";
 
 const PUBLIC_PATHS = ["/login"];
@@ -38,13 +39,12 @@ export async function updateSession(request: NextRequest) {
   if (!signedIn && !isPublic) {
     const to = request.nextUrl.clone();
     to.pathname = "/login";
-    to.search = "";
+    // Come back here after signing in (e.g. a shared plan link).
+    to.search = path === "/" ? "" : `?next=${encodeURIComponent(path + request.nextUrl.search)}`;
     return NextResponse.redirect(to);
   }
   if (signedIn && path === "/login") {
-    const to = request.nextUrl.clone();
-    to.pathname = "/";
-    to.search = "";
+    const to = new URL(safeNext(request.nextUrl.searchParams.get("next")), request.url);
     return NextResponse.redirect(to);
   }
 

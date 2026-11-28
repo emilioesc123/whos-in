@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { CATEGORY_GRADIENT, hkClock, hkDayLabel, splitTitle, type Plan } from "@/lib/plans";
-import { CategoryIcon } from "./icons";
+import { CategoryIcon, IconCalendar, IconShare } from "./icons";
+import { addToCalendar, sharePlan } from "./plan-links";
 import { Avatar } from "./plan-card";
 
 export type CelebrationKind = "joined" | "waitlisted" | "requested" | "promoted" | "approved";
@@ -43,6 +44,11 @@ export function Celebration({
   const [c1, c2] = CATEGORY_GRADIENT[plan.category] ?? ["#6366f1", "#ec4899"];
   const happy = kind === "joined" || kind === "promoted" || kind === "approved";
   const copy = COPY[kind];
+  const [note, setNote] = useState<string | null>(null);
+  const share = async () => {
+    const r = await sharePlan(plan, now);
+    setNote(r === "copied" ? "Link copied!" : r === "failed" ? "Could not share" : null);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -101,6 +107,20 @@ export function Celebration({
           {title} · {hkDayLabel(plan.starts_at, now)} {hkClock(plan.starts_at)}
         </p>
         <p className="celebrate-sub">{copy.sub}</p>
+
+        <div className="celebrate-mini">
+          {happy && (
+            <button className="mini-btn" onClick={() => addToCalendar(plan)}>
+              <IconCalendar size={18} />
+              Add to calendar
+            </button>
+          )}
+          <button className="mini-btn" onClick={share}>
+            <IconShare size={18} />
+            Invite friends
+          </button>
+        </div>
+        {note && <p className="celebrate-note">{note}</p>}
 
         <div className="celebrate-actions">
           {inPlan ? (
