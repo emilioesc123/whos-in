@@ -1404,3 +1404,210 @@ p.inset { padding: 14px; }
 .radar-mascot { position: relative; z-index: 1; margin-top: 10px; }
 .map-card-empty { position: relative; padding-right: 80px; }
 .map-empty-mascot { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
+
+/* Profile photos */
+.avatar.photo { overflow: hidden; background: var(--border); }
+.avatar.photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+
+/* ================= Vinyl record ================= */
+.vinyl {
+  position: relative;
+  flex: none;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.vinyl:disabled { cursor: default; }
+.vinyl-disc {
+  position: absolute;
+  left: 0;
+  top: 6%;
+  width: 88%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, #2a2a2e 0 30%, transparent 30.5%),
+    repeating-radial-gradient(circle at 50% 50%, #141416 0 1.6px, #232327 1.6px 3.2px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), inset 0 0 0 2px #0b0b0c;
+}
+.vinyl-grooves { position: absolute; inset: 8%; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 0 1px rgba(255, 255, 255, 0.04); }
+.vinyl-shine {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 20deg, transparent 0 12%, rgba(255, 255, 255, 0.16) 16%, transparent 22% 58%, rgba(255, 255, 255, 0.1) 62%, transparent 68%);
+}
+.vinyl-label {
+  position: absolute;
+  inset: 31%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--brand-1), var(--brand-2));
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.4);
+}
+.vinyl-label img { width: 100%; height: 100%; object-fit: cover; }
+.vinyl-blank { color: #fff; font-size: 1.4rem; font-weight: 800; }
+.vinyl-hole { position: absolute; left: 50%; top: 50%; width: 7%; height: 7%; transform: translate(-50%, -50%); border-radius: 50%; background: var(--surface); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5); }
+.vinyl.spinning .vinyl-disc { animation: spin 2.2s linear infinite; }
+.vinyl.spinning .vinyl-shine { animation: spin 2.2s linear infinite reverse; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.tonearm { position: absolute; right: 0; top: 2%; width: 34%; height: 70%; pointer-events: none; }
+.tonearm-base { position: absolute; right: 6%; top: 0; width: 34%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #d9d9de 0 35%, #9a9aa3 36% 100%); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
+.tonearm-arm {
+  position: absolute;
+  right: 20%;
+  top: 8%;
+  width: 6%;
+  height: 82%;
+  border-radius: 4px;
+  background: linear-gradient(#e6e6ea, #a5a5ad);
+  transform-origin: 50% 4%;
+  transform: rotate(8deg);
+  transition: transform 600ms cubic-bezier(.3, 1.2, .5, 1);
+  box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.3);
+}
+.tonearm-arm::after { content: ""; position: absolute; left: -60%; bottom: -6%; width: 220%; height: 14%; border-radius: 3px; background: #6b6b74; }
+.vinyl.playing .tonearm-arm { transform: rotate(26deg); }
+.vinyl-play {
+  position: absolute;
+  left: 44%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 32%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  transition: opacity 200ms;
+}
+.vinyl:hover .vinyl-play, .vinyl:focus-visible .vinyl-play, .vinyl.playing .vinyl-play { opacity: 1; }
+@media (hover: none) { .vinyl:not(.playing) .vinyl-play { opacity: 0.9; } }
+
+.song-card { padding: 14px; display: flex; align-items: center; gap: 14px; }
+.song-meta { min-width: 0; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.song-title { font-size: 1.05rem; line-height: 1.2; overflow-wrap: anywhere; }
+.song-meta .button { margin-top: 6px; }
+
+/* Bottom sheet (song search) */
+.sheet-backdrop { position: fixed; inset: 0; z-index: 1800; background: rgba(0, 0, 0, 0.4); display: flex; align-items: flex-end; justify-content: center; animation: fade-in 200ms ease-out; }
+.sheet {
+  width: min(480px, 100%);
+  max-height: 86dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 16px calc(16px + var(--safe-b));
+  border-radius: 22px 22px 0 0;
+  background: var(--bg);
+  box-shadow: var(--shadow-lg);
+  animation: sheet-in 260ms cubic-bezier(.2, .9, .3, 1);
+}
+@keyframes sheet-in { from { transform: translateY(40px); opacity: 0.6; } }
+.sheet-grab { align-self: center; width: 38px; height: 5px; border-radius: 3px; background: var(--border); }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; }
+.sheet-head h2 { margin: 0; font-size: 1.2rem; }
+.song-results { overflow-y: auto; display: flex; flex-direction: column; gap: 4px; min-height: 120px; }
+.song-row {
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border: none;
+  border-radius: 12px;
+  background: var(--surface);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.song-row img { border-radius: 8px; flex: none; }
+.song-row:active { transform: scale(0.98); }
+
+/* ================= Badges ================= */
+.badges-card { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.badge-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.badge-tile {
+  font: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 2px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: var(--surface-2);
+  color: var(--muted);
+  cursor: pointer;
+  min-width: 0;
+}
+.badge-emoji { font-size: 1.6rem; filter: grayscale(1); opacity: 0.45; transition: transform 200ms; }
+.badge-name { font-size: 0.62rem; font-weight: 700; text-align: center; line-height: 1.15; }
+.badge-tile.got { color: var(--text); background: linear-gradient(160deg, color-mix(in srgb, #ffc53d 26%, var(--surface)), var(--surface)); border-color: color-mix(in srgb, #ffc53d 50%, transparent); }
+.badge-tile.got .badge-emoji { filter: none; opacity: 1; animation: badge-pop 600ms cubic-bezier(.2, 1.6, .4, 1) both; }
+.badge-tile.sel { border-color: var(--brand-2); }
+@keyframes badge-pop { from { transform: scale(0.4) rotate(-20deg); } }
+.badge-progress { width: 70%; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.badge-progress span { display: block; height: 100%; background: var(--brand-2); }
+.badge-how { margin: 0; font-size: 0.88rem; }
+
+/* ================= Friends, photo ================= */
+.plus-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  background: var(--brand);
+  box-shadow: 0 4px 12px rgba(255, 79, 129, 0.35);
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(.2, 1.6, .4, 1);
+}
+.plus-btn:active:not(:disabled) { transform: scale(0.85) rotate(90deg); }
+.plus-btn:disabled { opacity: 0.5; }
+.pill.friend { background: linear-gradient(135deg, var(--brand-1), var(--brand-2)); color: #fff; }
+.pill.sent { background: var(--border); color: var(--muted); }
+.mini-disc { border-radius: 50%; box-shadow: 0 0 0 4px #1c1c1e, 0 2px 6px rgba(0, 0, 0, 0.3); animation: spin 3s linear infinite; }
+.hero-avatar { position: relative; display: inline-grid; }
+.photo-btn {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: #fff;
+  font-size: 0.95rem;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+.face-icon.heart { font-size: 1.8rem; }
+.match-song {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 10px 10px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.16);
+  text-align: left;
+}
+.match-song > span:last-child { display: flex; flex-direction: column; }
+.celebrate.friends { background: linear-gradient(160deg, #ff4f81, #7b5cff); }
+
+@media (prefers-reduced-motion: reduce) {
+  .vinyl-disc, .vinyl-shine, .mini-disc, .badge-emoji { animation: none !important; }
+}

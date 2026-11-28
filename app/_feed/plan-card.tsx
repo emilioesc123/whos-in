@@ -1,3 +1,5 @@
+"use client";
+
 // Small shared pieces: avatar, capacity ring and the compact plan row.
 import {
   CATEGORY_COLOR,
@@ -11,16 +13,34 @@ import {
   type ParticipationState,
   type Plan,
 } from "@/lib/plans";
+import { useExtras } from "./extras-store";
 import { CategoryIcon, IconChevronRight } from "./icons";
 
-export function Avatar({ name, size = 32, you }: { name: string | null | undefined; size?: number; you?: boolean }) {
+export function Avatar({
+  name,
+  size = 32,
+  you,
+  userId,
+}: {
+  name: string | null | undefined;
+  size?: number;
+  you?: boolean;
+  userId?: string | null; // shows the profile photo when there is one
+}) {
+  const extras = useExtras(userId);
+  const photo = extras?.avatar_url;
   return (
     <span
-      className={`avatar${you ? " you" : ""}`}
+      className={`avatar${you ? " you" : ""}${photo ? " photo" : ""}`}
       style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}
       title={name ?? undefined}
     >
-      {initials(name)}
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element -- small remote avatar from Supabase Storage
+        <img src={photo} alt="" width={size} height={size} loading="lazy" />
+      ) : (
+        initials(name)
+      )}
     </span>
   );
 }

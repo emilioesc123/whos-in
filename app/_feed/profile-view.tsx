@@ -16,7 +16,11 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { signOut } from "../login/actions";
 import { CategoryIcon, IconBell, IconCheck, IconChevronRight, IconHeart, IconLogout, IconPlus, IconSpark } from "./icons";
+import { BadgesCard } from "./badges-card";
+import { FriendsList } from "./friends-list";
 import { Avatar } from "./plan-card";
+import { FavoriteSongCard, PhotoButton } from "./profile-media";
+import { computeBadges, type History } from "@/lib/badges";
 import type { Toast } from "./use-plan-actions";
 
 type Props = {
@@ -31,10 +35,16 @@ type Props = {
   onToast: (t: Toast) => void;
   onTutorial?: () => void;
   offline?: boolean; // local preview only
+  history: History;
+  friendIds: string[];
+  knownNames: Map<string, string>;
+  socialAvailable: boolean;
 };
 
 export function ProfileView(props: Props) {
   const { plans, userId, name, email, isTest, interests, onInterests, attendancePlans, onToast, onTutorial, offline } = props;
+  const { history, friendIds, knownNames, socialAvailable } = props;
+  const badges = computeBadges(history, friendIds.length);
   const [draft, setDraft] = useState<string[]>(interests);
   const [saving, setSaving] = useState(false);
   const dirty = [...draft].sort().join() !== [...interests].sort().join();
@@ -62,7 +72,10 @@ export function ProfileView(props: Props) {
   return (
     <div className="tab-page">
       <section className="profile-hero">
-        <Avatar name={name} size={84} you />
+        <span className="hero-avatar">
+          <Avatar userId={userId} name={name} size={84} you />
+          {socialAvailable && <PhotoButton userId={userId} onToast={onToast} offline={offline} />}
+        </span>
         <h1 className="profile-name">
           {name}
           {isTest && <span className="badge">TEST</span>}
@@ -83,6 +96,12 @@ export function ProfileView(props: Props) {
           </div>
         </div>
       </section>
+
+      <FavoriteSongCard userId={userId} onToast={onToast} offline={offline} />
+
+      <BadgesCard badges={badges} />
+
+      {socialAvailable && <FriendsList ids={friendIds} known={knownNames} offline={offline} />}
 
       {attendancePlans.length > 0 && (
         <section className="group">

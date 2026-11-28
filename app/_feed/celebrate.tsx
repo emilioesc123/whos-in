@@ -33,6 +33,7 @@ export function Celebration({
   plan,
   now,
   myName,
+  myId,
   onClose,
   inPlan,
 }: {
@@ -40,6 +41,7 @@ export function Celebration({
   plan: Plan;
   now: number;
   myName: string;
+  myId?: string;
   onClose: () => void;
   inPlan?: boolean; // shown on the plan page itself
 }) {
@@ -100,13 +102,13 @@ export function Celebration({
         {happy ? (
           <div className="celebrate-faces" aria-hidden>
             <span className="face left">
-              <Avatar name={myName} size={88} you />
+              <Avatar userId={myId} name={myName} size={88} you />
             </span>
             <span className="face-icon">
               <Lottie name="success" size={74} loop={false} />
             </span>
             <span className="face right">
-              <Avatar name={plan.host?.display_name} size={88} />
+              <Avatar userId={plan.host_id} name={plan.host?.display_name} size={88} />
             </span>
           </div>
         ) : (

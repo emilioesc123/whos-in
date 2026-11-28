@@ -160,7 +160,7 @@ export function ChatRoom({ initialPlan, initialMessages, userId, initialError, s
         key={m.id}
         className={`msg-row ${mine ? "mine" : "theirs"}${firstOfGroup ? " first" : ""}${lastOfGroup ? " last" : ""}`}
       >
-        {!mine && <span className="msg-avatar">{lastOfGroup && <Avatar name={name} size={28} />}</span>}
+        {!mine && <span className="msg-avatar">{lastOfGroup && <Avatar userId={m.user_id} name={name} size={28} />}</span>}
         <div className="msg-col">
           {!mine && firstOfGroup && (
             <span className="msg-name">

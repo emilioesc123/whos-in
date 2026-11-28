@@ -86,7 +86,7 @@ export function SwipeCard({ plan, now, userId, match }: { plan: Plan; now: numbe
           <div className="sc-cap-head">
             <span className="avatar-stack">
               {joined.slice(0, 5).map((p) => (
-                <Avatar key={p.user_id} name={p.profile?.display_name} size={28} you={p.user_id === userId} />
+                <Avatar key={p.user_id} userId={p.user_id} name={p.profile?.display_name} size={28} you={p.user_id === userId} />
               ))}
               {joined.length > 5 && <span className="avatar more">+{joined.length - 5}</span>}
             </span>
