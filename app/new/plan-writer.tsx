@@ -101,8 +101,8 @@ export function PlanWriter() {
         <h2>Describe your plan</h2>
         <label>
           <span className="muted">
-            Plain English, e.g. &quot;Badminton at the Sports Centre tomorrow 7pm, need 3 more,
-            beginners welcome, confirm by 5pm&quot;
+            Any language, e.g. &quot;Badminton at the Sports Centre tomorrow 7pm, need 3 more,
+            beginners welcome, confirm by 5pm&quot;. The plan is posted in English.
           </span>
           <textarea
             value={message}
