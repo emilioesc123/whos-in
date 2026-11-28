@@ -77,13 +77,26 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   board_game: "Board games",
 };
 
-// Accent colour per category (cards, map pins). Works on light and dark backgrounds.
+// Accent colour per category (pins, chips) and a two-stop gradient (cards).
 export const CATEGORY_COLOR: Record<Category, string> = {
-  sport: "#16a34a",
-  meal: "#ea580c",
-  study: "#2563eb",
-  board_game: "#9333ea",
+  sport: "#10b981",
+  meal: "#f97316",
+  study: "#3b82f6",
+  board_game: "#a855f7",
 };
+
+export const CATEGORY_GRADIENT: Record<Category, [string, string]> = {
+  sport: ["#00c48c", "#0284c7"],
+  meal: ["#ff9f1c", "#ff3d6e"],
+  study: ["#4f7cff", "#7c3aed"],
+  board_game: ["#a855f7", "#ec4899"],
+};
+
+// Simulated plans start with "[TEST]". Keep the label visible, but as a badge.
+export function splitTitle(activity: string) {
+  const m = activity.match(/^\s*\[TEST\]\s*/i);
+  return { isTest: Boolean(m), title: m ? activity.slice(m[0].length) : activity };
+}
 
 export function initials(name: string | null | undefined) {
   const words = (name ?? "?").replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/);
@@ -175,6 +188,7 @@ export function rpcErrorMessage(message: string, action: "join" | "leave" | "app
   if (message.includes("no pending request")) return "That request was already handled.";
   if (message.includes("joining is blocked")) return "Joining is paused on your account.";
   if (message.includes("not signed in")) return "Please sign in again.";
+  if (/failed to fetch|network|load failed/i.test(message)) return "Can't reach the server. Check your connection and try again.";
   const verb = action === "join" ? "join" : action === "leave" ? "leave" : "approve";
   return `Could not ${verb}: ${message}`;
 }
