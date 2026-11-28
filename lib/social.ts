@@ -83,7 +83,15 @@ export async function searchSongs(term: string, signal?: AbortSignal): Promise<F
   const res = await fetch(url, { signal });
   if (!res.ok) throw new Error(`iTunes search failed (${res.status})`);
   const json = (await res.json()) as { results: ItunesTrack[] };
-  return json.results.map((r) => ({
+  // The same song often comes from several albums: keep the first one.
+  const seen = new Set<string>();
+  const unique = json.results.filter((r) => {
+    const k = `${r.trackName}|${r.artistName}`.toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  return unique.map((r) => ({
     trackId: r.trackId,
     title: r.trackName,
     artist: r.artistName,
