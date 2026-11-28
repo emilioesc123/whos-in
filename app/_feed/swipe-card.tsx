@@ -1,3 +1,5 @@
+"use client";
+
 import {
   CATEGORY_LABEL,
   formatCountdown,
@@ -12,6 +14,7 @@ import {
 import { CategoryIcon, IconClock, IconHeart, IconHourglass, IconLevel, IconPin } from "./icons";
 import { Avatar } from "./plan-card";
 import { Scene } from "./scene";
+import { useWeather } from "./weather";
 
 // Full-bleed card for the Discover deck: animated scene on top, details on a
 // dark scrim at the bottom, like a photo card.
@@ -25,6 +28,7 @@ export function SwipeCard({ plan, now, userId, match }: { plan: Plan; now: numbe
   const pct = Math.min(100, Math.round((joined.length / plan.capacity) * 100));
   const minPct = Math.min(100, (plan.min_joiners / plan.capacity) * 100);
   const free = Math.max(0, plan.capacity - joined.length);
+  const weather = useWeather(plan, now);
 
   return (
     <article className="sc">
@@ -35,6 +39,11 @@ export function SwipeCard({ plan, now, userId, match }: { plan: Plan; now: numbe
           <CategoryIcon category={plan.category} size={14} />
           {CATEGORY_LABEL[plan.category]}
         </span>
+        {weather && (
+          <span className="glass-pill weather-pill" title={`${weather.label} (Hong Kong Observatory)`}>
+            {weather.emoji} {weather.today ? weather.temp : weather.temp.split("–")[1] ?? weather.temp}
+          </span>
+        )}
         <span className={`glass-pill status-${status.tone}`}>
           {status.tone === "open" ? status.label.replace(/^Open · /, "") : status.label}
         </span>

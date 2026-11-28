@@ -45,6 +45,7 @@ import { Avatar } from "../../_feed/plan-card";
 import { FriendMatchScreen } from "../../_feed/friend-match";
 import { Scene } from "../../_feed/scene";
 import { useConnections, type FriendMatch } from "../../_feed/use-connections";
+import { useWeather } from "../../_feed/weather";
 import { usePlanActions, usePromotionNotice, type Promotion } from "../../_feed/use-plan-actions";
 import { useLivePlan, useNow } from "../../_feed/use-live";
 
@@ -93,6 +94,7 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
   const minPct = Math.min(100, (plan.min_joiners / plan.capacity) * 100);
   const toConfirm = Math.max(0, plan.min_joiners - joined.length);
 
+  const weather = useWeather(plan, now);
   const place = findPlace(plan.area, plan.venue_note);
   const pin = useMemo(
     () =>
@@ -196,6 +198,23 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
             <strong>{plan.level ?? "Any level"}</strong>
           </div>
         </div>
+
+        {weather && (
+          <div className={`weather-card${weather.rainy ? " rainy" : ""}`}>
+            <span className="weather-emoji">{weather.emoji}</span>
+            <span className="inset-main">
+              <strong>
+                {weather.label} · {weather.temp}
+              </strong>
+              <span className="small">
+                {weather.today ? "Now in Sha Tin" : `Forecast for ${hkDayLabel(plan.starts_at, now)}`}
+                {weather.rain ? ` · ${weather.rain.toLowerCase()} chance of rain` : ""}
+                {weather.rainy && plan.category === "sport" ? " · check with the host" : ""}
+              </span>
+            </span>
+            <span className="weather-src">HKO</span>
+          </div>
+        )}
 
         <section className="card cap-card" aria-label={`${joined.length} of ${plan.capacity} places filled`}>
           <div className="cap-head">

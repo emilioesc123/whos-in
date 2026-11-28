@@ -16,6 +16,7 @@ import type { History } from "@/lib/badges";
 import type { ProfileExtras } from "@/lib/social";
 import { PlanList } from "./plan-list";
 import { ProfileView } from "./profile-view";
+import { SoonBanner } from "./soon-banner";
 import { SwipeDeck } from "./swipe-deck";
 import type { Tab } from "./tabs";
 import { usePlanActions, usePromotionNotice, type Promotion } from "./use-plan-actions";
@@ -154,6 +155,7 @@ export function Feed(props: Props) {
 
       <main className="app-main">
         {shownError && <p className="banner-error">{shownError}</p>}
+        <SoonBanner plans={plans} userId={userId} now={now} />
         {!me.hasProfile && (
           <p className="banner-error">No profile row for this user yet. Seed profiles (task 2) before the demo.</p>
         )}
