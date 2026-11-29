@@ -1668,7 +1668,7 @@ p.inset { padding: 14px; }
 
 /* ================= Vivid theme (app pages only) ================= */
 .app, .detail-main, .chat-main {
-  --bg: #f4eeff;
+  --bg: #efe5ff;
   --surface-2: #f6f1ff;
   --border: #e6def7;
   --muted: #6b6480;
@@ -1686,16 +1686,16 @@ p.inset { padding: 14px; }
 }
 body:has(.app), body:has(.detail-main), body:has(.chat-main) { background: var(--bg); }
 .app, .detail-main, .chat-main { background: transparent; }
-body:has(.app) { background: #f4eeff; }
+body:has(.app) { background: #efe5ff; }
 @media (prefers-color-scheme: dark) { body:has(.app), body:has(.detail-main), body:has(.chat-main) { background: #120a24; } }
 .detail-sheet { background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
 
 .backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--bg); }
-.blob { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; opacity: 0.75; animation: blob-drift 26s ease-in-out infinite alternate; }
-.blob.b1 { left: -25vmax; top: -30vmax; background: radial-gradient(circle, #ffc7e1 0%, rgba(255, 199, 225, 0) 62%); }
-.blob.b2 { right: -30vmax; top: 5vmax; background: radial-gradient(circle, #d7cbff 0%, rgba(215, 203, 255, 0) 62%); animation-duration: 32s; animation-delay: -8s; }
-.blob.b3 { left: -20vmax; bottom: -35vmax; background: radial-gradient(circle, #ffe0c2 0%, rgba(255, 224, 194, 0) 62%); animation-duration: 30s; animation-delay: -14s; }
-.blob.b4 { right: -25vmax; bottom: -30vmax; background: radial-gradient(circle, #c8f2e4 0%, rgba(200, 242, 228, 0) 62%); animation-duration: 36s; animation-delay: -20s; }
+.blob { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; opacity: 0.8; animation: blob-drift 26s ease-in-out infinite alternate; }
+.blob.b1 { left: -25vmax; top: -30vmax; background: radial-gradient(circle, #ff8fc4 0%, rgba(255, 143, 196, 0) 62%); }
+.blob.b2 { right: -30vmax; top: 5vmax; background: radial-gradient(circle, #a991ff 0%, rgba(169, 145, 255, 0) 62%); animation-duration: 32s; animation-delay: -8s; }
+.blob.b3 { left: -20vmax; bottom: -35vmax; background: radial-gradient(circle, #ffb877 0%, rgba(255, 184, 119, 0) 62%); animation-duration: 30s; animation-delay: -14s; }
+.blob.b4 { right: -25vmax; bottom: -30vmax; background: radial-gradient(circle, #7fe3c4 0%, rgba(127, 227, 196, 0) 62%); animation-duration: 36s; animation-delay: -20s; }
 @keyframes blob-drift {
   0% { transform: translate(0, 0) scale(1); }
   50% { transform: translate(6vmax, 4vmax) scale(1.08); }
@@ -1754,10 +1754,9 @@ body:has(.app) { background: #f4eeff; }
 .noto-anim svg { display: block; }
 
 @media (prefers-reduced-motion: reduce) { .sk, .sk-caption { animation: none; } }
-.splash { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #f4eeff; }
-@media (prefers-color-scheme: dark) { .splash { background: #120a24; } }
-.splash .backdrop { --bg: #f4eeff; }
-@media (prefers-color-scheme: dark) { .splash .backdrop { --bg: #120a24; } }
+.splash { --bg: #efe5ff; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+body:has(.splash) { background: #efe5ff; }
+@media (prefers-color-scheme: dark) { .splash { --bg: #120a24; } body:has(.splash) { background: #120a24; } }
 .splash-logo { width: 64px; height: 64px; border-radius: 18px; font-size: 1.4rem; animation: logo-in 600ms cubic-bezier(.2, 1.4, .4, 1) both; }
 @keyframes logo-in { from { transform: scale(0.6) rotate(-12deg); opacity: 0; } }
 .splash .wordmark { font-size: 1.6rem; }

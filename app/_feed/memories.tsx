@@ -27,6 +27,9 @@ const tilt = (id: number | string) => {
   return ((Math.abs(h) % 9) - 4) * 0.9;
 };
 
+// "Test test3" fits; long names show the first word.
+const shortName = (n?: string) => (!n ? "Someone" : n.length <= 12 ? n : n.split(" ")[0]);
+
 type PlanProps = {
   plan: Plan;
   userId: string;
@@ -154,7 +157,7 @@ export function PlanMemories({ plan, userId, member, started, names, onToast, of
                 ) : (
                   <span className="sk" style={{ width: "100%", aspectRatio: "1", borderRadius: 2 }} />
                 )}
-                <span className="polaroid-cap">{names.get(m.user_id)?.split(" ")[0] ?? "Someone"}</span>
+                <span className="polaroid-cap">{shortName(names.get(m.user_id))}</span>
               </button>
             ))}
           </div>
@@ -207,7 +210,7 @@ export function PlanMemories({ plan, userId, member, started, names, onToast, of
 
 // Me > Memories: one album per plan, newest first.
 export function MemoryAlbums({ offline, initial }: { offline?: boolean; initial?: Memory[] }) {
-  const [items, setItems] = useState<Memory[] | null>(initial ?? null);
+  const [items, setItems] = useState<Memory[] | null>(initial ?? (offline ? [] : null));
   const [available, setAvailable] = useState(true);
 
   useEffect(() => {
