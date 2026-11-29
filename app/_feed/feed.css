@@ -1547,14 +1547,22 @@ p.inset { padding: 14px; }
   cursor: pointer;
   min-width: 0;
 }
-.badge-emoji { font-size: 1.6rem; filter: grayscale(1); opacity: 0.45; transition: transform 200ms; }
+.medal { display: block; filter: drop-shadow(0 4px 6px rgba(60, 30, 90, 0.18)); transition: transform 200ms cubic-bezier(.2, 1.6, .4, 1); }
+.medal.tier-0 { opacity: 0.55; filter: none; }
+.badge-tile.got .medal { animation: badge-pop 600ms cubic-bezier(.2, 1.6, .4, 1) both; }
+.badge-tile:active .medal { transform: scale(0.92); }
+.medal-glint { animation: glint 3.6s ease-in-out infinite; transform-box: fill-box; }
+@keyframes glint { 0%, 70%, 100% { opacity: 0; transform: translateX(-6px); } 80% { opacity: 1; } 90% { opacity: 0; transform: translateX(30px); } }
 .badge-name { font-size: 0.62rem; font-weight: 700; text-align: center; line-height: 1.15; }
-.badge-tile.got { color: var(--text); background: linear-gradient(160deg, color-mix(in srgb, #ffc53d 26%, var(--surface)), var(--surface)); border-color: color-mix(in srgb, #ffc53d 50%, transparent); }
-.badge-tile.got .badge-emoji { filter: none; opacity: 1; animation: badge-pop 600ms cubic-bezier(.2, 1.6, .4, 1) both; }
+.badge-tile.got { color: var(--text); background: var(--surface); border-color: color-mix(in srgb, var(--brand-2) 18%, transparent); }
 .badge-tile.sel { border-color: var(--brand-2); }
 @keyframes badge-pop { from { transform: scale(0.4) rotate(-20deg); } }
 .badge-progress { width: 70%; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
-.badge-progress span { display: block; height: 100%; background: var(--brand-2); }
+.badge-progress span { display: block; height: 100%; background: linear-gradient(90deg, var(--brand-1), var(--brand-2)); }
+.tier-tag { margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 0.68rem; font-weight: 800; color: #3a2400; }
+.tier-tag.t1 { background: #f0b27a; }
+.tier-tag.t2 { background: #dfe4ea; color: #2b3440; }
+.tier-tag.t3 { background: #ffd54a; }
 .badge-how { margin: 0; font-size: 0.88rem; }
 
 /* ================= Friends, photo ================= */
