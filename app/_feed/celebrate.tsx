@@ -102,7 +102,7 @@ export function Celebration({
 
       {happy && (
         <div className="celebrate-mascot" aria-hidden>
-          <Mascot pose="cheer" size={120} colors={["#ffffff", "#ffe3ef"]} />
+          <Mascot pose="cheer" size={120} colors={["#ffffff", "#ffe3ef"]} outfit={plan.category} />
         </div>
       )}
 
@@ -122,7 +122,7 @@ export function Celebration({
         ) : (
           <div className="celebrate-duo" aria-hidden>
             <Lottie name={kind === "waitlisted" ? "waiting" : "sent"} size={120} />
-            <Mascot pose={kind === "waitlisted" ? "wait" : "sent"} size={130} colors={["#ffffff", "#e9e3ff"]} />
+            <Mascot pose={kind === "waitlisted" ? "wait" : "sent"} size={130} colors={["#ffffff", "#e9e3ff"]} outfit={plan.category} />
           </div>
         )}
 

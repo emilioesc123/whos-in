@@ -31,7 +31,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       </section>
 
       <section className="login-brand">
-        <span className="login-logo">W?</span>
+        {/* eslint-disable-next-line @next/next/no-img-element -- Whoz logo (static SVG) */}
+        <img className="login-logo" src="/whoz.svg" alt="" style={{ background: "none" }} />
         <h1>Who&apos;s In?</h1>
         <p>Short-notice plans on campus. Swipe right, you&apos;re in.</p>
       </section>

@@ -12,7 +12,8 @@ export function Splash() {
   return (
     <div className="splash" aria-busy="true" aria-label="Loading">
       <Backdrop />
-      <span className="logo splash-logo">W?</span>
+      {/* eslint-disable-next-line @next/next/no-img-element -- small static SVG logo */}
+      <img className="logo-img splash-logo" src="/whoz.svg" alt="" width={72} height={72} />
       <Mascot pose="cheer" size={140} />
       <strong className="wordmark">Who&apos;s In?</strong>
       <span className="splash-dots" aria-hidden>
