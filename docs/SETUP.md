@@ -77,13 +77,17 @@ reached the minimum, otherwise cancelled. It runs inside Supabase with pg_cron
 ## 7. Open demo sign-up
 The login page has **Create account**: name, any email (it can be made up) and a
 password. No email is sent. The profile is created as a TEST account.
-1. Supabase -> Authentication -> Sign In / Providers -> Email:
-   **Allow new users to sign up** ON, **Confirm email** OFF. Save.
-2. Supabase -> Authentication -> Rate Limits: raise "sign-ups and sign-ins" (per
-   5 minutes, per IP) to a few hundred. Sign-ins run on Vercel's servers, so the
-   whole audience can count as the same IP.
-3. To close sign-up later, turn **Allow new users to sign up** OFF. Existing
-   accounts keep working.
+1. Vercel -> Settings -> Environment Variables: add `SUPABASE_SERVICE_ROLE_KEY`
+   (type **Secret**, Production and Preview) with Supabase's **secret** /
+   `service_role` key (Project Settings -> API Keys). Redeploy. With it, accounts
+   are created already confirmed, so made-up domains work. Without it, Supabase's
+   public sign-up is used, which rejects domains that cannot receive email.
+   Never put this key in a `NEXT_PUBLIC_` variable or in the repo.
+2. Supabase -> Authentication -> Rate Limits: raise "sign-ups and sign-ins" to a
+   few hundred. Sign-ins run on Vercel's servers, so a whole room can count as
+   one IP.
+3. To close sign-up later, set `DEMO_SIGNUP=closed` in Vercel and redeploy.
+   Existing accounts keep working.
 
 ## Code map
 - `lib/supabase/client.ts`: browser client (Client Components, realtime).

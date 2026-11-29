@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { safeNext } from "@/lib/safe-next";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { testAccountEmails, testAccountPassword } from "@/lib/test-accounts";
 
@@ -44,37 +45,73 @@ export async function signInWithPassword(
   redirect(safeNext(form.get("next")));
 }
 
-// Demo sign-up: any name, any email (even made up) and a password. Needs
-// "Confirm email" turned off in Supabase, so no email is ever sent.
+// Demo sign-up: any name, any email (even made up) and a password.
+// With SUPABASE_SERVICE_ROLE_KEY set, the account is created through the admin
+// API as already confirmed. That accepts made-up domains, which Supabase's
+// public sign-up rejects ("Email address is invalid"), and never sends email.
+// Set DEMO_SIGNUP=closed to turn sign-up off.
 export async function signUp(_prev: LoginState, form: FormData): Promise<LoginState> {
+  if (process.env.DEMO_SIGNUP === "closed") return { error: "Sign-up is closed right now." };
+
   const name = String(form.get("name") ?? "").trim();
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const password = String(form.get("password") ?? "");
   if (!name) return { error: "Tell us your name." };
   if (name.length > 40) return { error: "Keep your name under 40 characters." };
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter an email, e.g. alex@demo.com. It can be made up." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120)
+    return { error: "Enter an email, e.g. alex@demo.com. It can be made up." };
   if (password.length < 6) return { error: "Use at least 6 characters for the password." };
+  if (password.length > 72) return { error: "Keep the password under 72 characters." };
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: { data: { display_name: name } },
-  });
-  if (error) {
-    const m = error.message.toLowerCase();
-    if (m.includes("already registered") || m.includes("already exists"))
-      return { error: "That email already has an account. Sign in instead." };
-    if (m.includes("rate limit") || error.status === 429)
-      return { error: "Too many sign-ups right now. Wait a minute and try again." };
-    if (m.includes("signups not allowed") || m.includes("signup is disabled"))
-      return { error: "Sign-up is closed right now." };
-    return { error: error.message };
+  const admin = createAdminClient();
+
+  if (admin) {
+    const { error } = await admin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { display_name: name },
+    });
+    if (error) {
+      const m = error.message.toLowerCase();
+      if (m.includes("already") || error.status === 422)
+        return { error: "That email already has an account. Sign in instead, or use another email." };
+      console.error("signUp: admin createUser failed", error);
+      return { error: "Could not create the account. Try another email." };
+    }
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+    if (signInError) {
+      const m = signInError.message.toLowerCase();
+      if (m.includes("rate limit") || signInError.status === 429)
+        return { error: "Account created, but too many sign-ins right now. Wait a minute, then use Sign in." };
+      return { error: `Account created, but signing in failed: ${signInError.message}` };
+    }
+  } else {
+    // Fallback without the admin key: Supabase's public sign-up. It needs
+    // "Confirm email" off, and it rejects domains that cannot receive email.
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { display_name: name } },
+    });
+    if (error) {
+      const m = error.message.toLowerCase();
+      if (m.includes("already registered") || m.includes("already exists"))
+        return { error: "That email already has an account. Sign in instead." };
+      if (m.includes("rate limit") || error.status === 429)
+        return { error: "Too many sign-ups right now. Wait a minute and try again." };
+      if (m.includes("signups not allowed") || m.includes("signup is disabled"))
+        return { error: "Sign-up is closed right now." };
+      if (m.includes("invalid"))
+        return { error: "Supabase rejected this email. Ask the team to add SUPABASE_SERVICE_ROLE_KEY in Vercel so made-up emails work." };
+      return { error: error.message };
+    }
+    if (!data.session) {
+      return { error: "This account needs email confirmation. Ask the team to turn off \"Confirm email\" in Supabase." };
+    }
   }
-  if (!data.session) {
-    // Supabase returns no session when email confirmation is on.
-    return { error: "This account needs email confirmation. Ask the team to turn off \"Confirm email\" in Supabase." };
-  }
+
   await ensureProfile(supabase, name);
   redirect(safeNext(form.get("next")));
 }
