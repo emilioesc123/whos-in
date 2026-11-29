@@ -74,6 +74,17 @@ reached the minimum, otherwise cancelled. It runs inside Supabase with pg_cron
    `select status, start_time from cron.job_run_details order by start_time desc limit 5;`
    Each row should say `succeeded`.
 
+## 7. Open demo sign-up
+The login page has **Create account**: name, any email (it can be made up) and a
+password. No email is sent. The profile is created as a TEST account.
+1. Supabase -> Authentication -> Sign In / Providers -> Email:
+   **Allow new users to sign up** ON, **Confirm email** OFF. Save.
+2. Supabase -> Authentication -> Rate Limits: raise "sign-ups and sign-ins" (per
+   5 minutes, per IP) to a few hundred. Sign-ins run on Vercel's servers, so the
+   whole audience can count as the same IP.
+3. To close sign-up later, turn **Allow new users to sign up** OFF. Existing
+   accounts keep working.
+
 ## Code map
 - `lib/supabase/client.ts`: browser client (Client Components, realtime).
 - `lib/supabase/server.ts`: server client (Server Components, Server Actions).

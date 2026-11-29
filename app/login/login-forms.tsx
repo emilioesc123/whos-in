@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
-import { signInAsTestAccount, signInWithPassword, type LoginState } from "./actions";
+import { useActionState, useState } from "react";
+import { signInAsTestAccount, signInWithPassword, signUp, type LoginState } from "./actions";
 
 const initial: LoginState = {};
 
@@ -40,14 +40,78 @@ export function TestAccountButtons({ emails, next }: { emails: string[]; next?: 
   );
 }
 
-export function PasswordForm({ next }: { next?: string }) {
+// Email block with two tabs: create a demo account, or sign in to one.
+export function EmailAuth({ next, defaultMode = "signup" }: { next?: string; defaultMode?: "signup" | "signin" }) {
+  const [mode, setMode] = useState<"signup" | "signin">(defaultMode);
+  return (
+    <div className="login-block">
+      <div className="auth-tabs" role="tablist" aria-label="Account">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "signup"}
+          className={mode === "signup" ? "on" : ""}
+          onClick={() => setMode("signup")}
+        >
+          Create account
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "signin"}
+          className={mode === "signin" ? "on" : ""}
+          onClick={() => setMode("signin")}
+        >
+          Sign in
+        </button>
+        <span className={`auth-tabs-pill ${mode}`} aria-hidden />
+      </div>
+      {mode === "signup" ? <SignUpForm key="up" next={next} /> : <PasswordForm key="in" next={next} />}
+    </div>
+  );
+}
+
+function SignUpForm({ next }: { next?: string }) {
+  const [state, action, pending] = useActionState(signUp, initial);
+  return (
+    <form action={action} className="login-form auth-panel">
+      {next && <input type="hidden" name="next" value={next} />}
+      <p className="login-muted">
+        Takes 10 seconds. Any email works, even a made-up one: we never send emails. Demo accounts are labelled{" "}
+        <span className="badge">TEST</span>
+      </p>
+      <label className="field">
+        <span>Your name</span>
+        <input name="name" autoComplete="nickname" placeholder="Alex" maxLength={40} required />
+      </label>
+      <label className="field">
+        <span>Email</span>
+        <input name="email" type="email" autoComplete="email" inputMode="email" placeholder="alex@demo.com" required />
+      </label>
+      <label className="field">
+        <span>Password</span>
+        <input name="password" type="password" autoComplete="new-password" placeholder="At least 6 characters" minLength={6} required />
+      </label>
+      <button className="login-submit" disabled={pending}>
+        {pending ? "Creating your account…" : "Create account and start"}
+      </button>
+      {state.error && (
+        <p className="login-error" role="alert">
+          {state.error}
+        </p>
+      )}
+    </form>
+  );
+}
+
+function PasswordForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState(signInWithPassword, initial);
   return (
-    <form action={action} className="login-block login-form">
+    <form action={action} className="login-form auth-panel">
       {next && <input type="hidden" name="next" value={next} />}
       <label className="field">
         <span>Email</span>
-        <input name="email" type="email" autoComplete="email" inputMode="email" placeholder="you@link.cuhk.edu.hk" required />
+        <input name="email" type="email" autoComplete="email" inputMode="email" placeholder="alex@demo.com" required />
       </label>
       <label className="field">
         <span>Password</span>

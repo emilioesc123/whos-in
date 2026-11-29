@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { safeNext } from "@/lib/safe-next";
 import { testAccountEmails } from "@/lib/test-accounts";
 import "./login.css";
-import { PasswordForm, TestAccountButtons } from "./login-forms";
+import { EmailAuth, TestAccountButtons } from "./login-forms";
 
 export const metadata: Metadata = { title: "Sign in | Who's In?" };
 
@@ -38,13 +38,15 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
       <section className="login-sheet">
         {next?.startsWith("/plans/") && <p className="login-invite">Sign in to see the plan you were invited to.</p>}
-        {emails.length > 0 && <TestAccountButtons emails={emails} next={next} />}
+        <EmailAuth next={next} />
         {emails.length > 0 && (
-          <div className="login-divider">
-            <span>or sign in with email</span>
-          </div>
+          <>
+            <div className="login-divider">
+              <span>or use a team account</span>
+            </div>
+            <TestAccountButtons emails={emails} next={next} />
+          </>
         )}
-        <PasswordForm next={next} />
         <p className="login-fine">SEEM3680 Group 02 prototype.</p>
       </section>
     </main>

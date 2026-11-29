@@ -189,3 +189,46 @@
   color: #7b5cff;
   background: color-mix(in srgb, #7b5cff 10%, var(--surface));
 }
+
+/* Create account / Sign in tabs */
+.auth-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--surface-2, color-mix(in srgb, var(--text) 6%, transparent));
+}
+.auth-tabs button {
+  position: relative;
+  z-index: 1;
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.92rem;
+  padding: 10px 6px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 200ms;
+}
+.auth-tabs button.on { color: var(--text); }
+.auth-tabs-pill {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 11px;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.12), 0 4px 10px rgba(16, 24, 40, 0.06);
+  transition: transform 260ms cubic-bezier(.2, 1.2, .4, 1);
+}
+.auth-tabs-pill.signin { transform: translateX(100%); }
+.auth-panel { display: flex; flex-direction: column; animation: auth-in 300ms ease-out both; }
+@keyframes auth-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-tabs-pill, .auth-panel { transition: none; animation: none; }
+}
