@@ -6,6 +6,7 @@ import { CATEGORY_COLOR, CATEGORY_LABEL, interestScore, type Category, type Plan
 import { CategoryIcon, IconCheck, IconInfo, IconPlus, IconRewind, IconX } from "./icons";
 import { Mascot } from "./mascot";
 import { SwipeCard } from "./swipe-card";
+import { play } from "./sounds";
 import { useHaptic } from "./use-plan-actions";
 
 const SWIPE_AT = 110; // px of drag that counts as a swipe
@@ -46,6 +47,7 @@ export function SwipeDeck(props: Props) {
   const decide = (dir: "left" | "right") => {
     if (leaving || !top) return;
     haptic(dir === "right" ? 18 : 10);
+    play(dir === "right" ? "pop" : "swoosh");
     setLeaving(dir);
     const plan = top;
     setTimeout(() => {

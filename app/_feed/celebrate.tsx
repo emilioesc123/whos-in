@@ -6,6 +6,7 @@ import { CATEGORY_GRADIENT, hkClock, hkDayLabel, splitTitle, type Plan } from "@
 import { IconCalendar, IconShare } from "./icons";
 import { Lottie } from "./lottie-player";
 import { Mascot } from "./mascot";
+import { play } from "./sounds";
 import { addToCalendar, sharePlan } from "./plan-links";
 import { Avatar } from "./plan-card";
 
@@ -54,6 +55,12 @@ export function Celebration({
     const r = await sharePlan(plan, now);
     setNote(r === "copied" ? "Link copied!" : r === "failed" ? "Could not share" : null);
   };
+
+  useEffect(() => {
+    play(happy ? "chime" : "plop");
+    // Once per celebration.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();

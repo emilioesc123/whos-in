@@ -1657,3 +1657,54 @@ p.inset { padding: 14px; }
 .soon-x { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: none; color: #fff; background: rgba(0, 0, 0, 0.18); cursor: pointer; flex: none; }
 .tab-map .soon { position: absolute; z-index: 600; left: 12px; right: 12px; top: calc(56px + var(--safe-t)); }
 @media (prefers-reduced-motion: reduce) { .soon, .soon-dot { animation: none; } }
+
+/* ================= Vivid theme (app pages only) ================= */
+.app, .detail-main, .chat-main {
+  --bg: #f4eeff;
+  --surface-2: #f6f1ff;
+  --border: #e6def7;
+  --muted: #6b6480;
+  --glass: rgba(255, 255, 255, 0.72);
+}
+@media (prefers-color-scheme: dark) {
+  .app, .detail-main, .chat-main {
+    --bg: #120a24;
+    --surface: #1e1533;
+    --surface-2: #261c40;
+    --border: #3a2d5c;
+    --muted: #a79fc2;
+    --glass: rgba(30, 21, 51, 0.78);
+  }
+}
+body:has(.app), body:has(.detail-main), body:has(.chat-main) { background: var(--bg); }
+.app, .detail-main, .chat-main { background: transparent; }
+body:has(.app) { background: #f4eeff; }
+@media (prefers-color-scheme: dark) { body:has(.app), body:has(.detail-main), body:has(.chat-main) { background: #120a24; } }
+.detail-sheet { background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+
+.backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--bg); }
+.blob { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; opacity: 0.75; animation: blob-drift 26s ease-in-out infinite alternate; }
+.blob.b1 { left: -25vmax; top: -30vmax; background: radial-gradient(circle, #ffc7e1 0%, rgba(255, 199, 225, 0) 62%); }
+.blob.b2 { right: -30vmax; top: 5vmax; background: radial-gradient(circle, #d7cbff 0%, rgba(215, 203, 255, 0) 62%); animation-duration: 32s; animation-delay: -8s; }
+.blob.b3 { left: -20vmax; bottom: -35vmax; background: radial-gradient(circle, #ffe0c2 0%, rgba(255, 224, 194, 0) 62%); animation-duration: 30s; animation-delay: -14s; }
+.blob.b4 { right: -25vmax; bottom: -30vmax; background: radial-gradient(circle, #c8f2e4 0%, rgba(200, 242, 228, 0) 62%); animation-duration: 36s; animation-delay: -20s; }
+@keyframes blob-drift {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(6vmax, 4vmax) scale(1.08); }
+  100% { transform: translate(-4vmax, 8vmax) scale(0.95); }
+}
+@media (prefers-color-scheme: dark) {
+  .blob { opacity: 0.55; }
+  .blob.b1 { background: radial-gradient(circle, #8a1c5e 0%, rgba(138, 28, 94, 0) 62%); }
+  .blob.b2 { background: radial-gradient(circle, #3b2a9e 0%, rgba(59, 42, 158, 0) 62%); }
+  .blob.b3 { background: radial-gradient(circle, #6e2a8c 0%, rgba(110, 42, 140, 0) 62%); }
+  .blob.b4 { background: radial-gradient(circle, #164e63 0%, rgba(22, 78, 99, 0) 62%); }
+}
+@media (prefers-reduced-motion: reduce) { .blob { animation: none; } }
+
+/* iOS switch */
+.sound-bg { background: linear-gradient(135deg, #22c55e, #0ea5e9); font-size: 1rem; }
+.switch { position: relative; width: 51px; height: 31px; border-radius: 16px; background: var(--border); transition: background 200ms; flex: none; }
+.switch span { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); transition: transform 220ms cubic-bezier(.3, 1.3, .5, 1); }
+.switch.on { background: #34c759; }
+.switch.on span { transform: translateX(20px); }

@@ -20,7 +20,9 @@ import "../../../_feed/feed.css";
 import { CategoryIcon, IconArrowLeft } from "../../../_feed/icons";
 import { Avatar } from "../../../_feed/plan-card";
 import { useLivePlan, useNow } from "../../../_feed/use-live";
+import { Backdrop } from "../../../_feed/backdrop";
 import { Mascot } from "../../../_feed/mascot";
+import { play } from "../../../_feed/sounds";
 
 type Props = {
   initialPlan: Plan;
@@ -97,6 +99,7 @@ export function ChatRoom({ initialPlan, initialMessages, userId, initialError, s
     };
     stick.current = true;
     setMessages((list) => [...list, temp]);
+    play("tick");
     setDraft("");
     setError(null);
     input.current?.focus();
@@ -189,6 +192,7 @@ export function ChatRoom({ initialPlan, initialMessages, userId, initialError, s
 
   return (
     <div className="chat" style={{ "--c1": c1, "--c2": c2 } as React.CSSProperties}>
+      <Backdrop />
       <header className="chat-head">
         <button className="circle-btn plain" onClick={goBack} aria-label="Back">
           <IconArrowLeft size={20} />

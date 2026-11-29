@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { play } from "./sounds";
 import {
   approveMessage,
   joinMessage,
@@ -20,6 +21,10 @@ export type JoinResult = "joined" | "requested" | "waitlisted";
 export function usePlanActions(onDone?: () => Promise<void>) {
   const [toast, setToast] = useState<Toast | null>(null);
   const [busy, setBusy] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    if (toast?.tone === "bad") play("error");
+  }, [toast]);
 
   useEffect(() => {
     if (!toast) return;

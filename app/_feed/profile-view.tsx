@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CATEGORY_COLOR,
   INTERESTS,
@@ -17,6 +17,7 @@ import { createClient } from "@/lib/supabase/client";
 import { signOut } from "../login/actions";
 import { CategoryIcon, IconBell, IconCheck, IconChevronRight, IconHeart, IconLogout, IconPlus, IconSpark } from "./icons";
 import { BadgesCard } from "./badges-card";
+import { play, setSoundsOn, soundsOn } from "./sounds";
 import { FriendsList } from "./friends-list";
 import { Avatar } from "./plan-card";
 import { FavoriteSongCard, PhotoButton } from "./profile-media";
@@ -40,6 +41,37 @@ type Props = {
   knownNames: Map<string, string>;
   socialAvailable: boolean;
 };
+
+function SoundToggle() {
+  // Read the saved choice after mount (localStorage is browser-only).
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => setOn(soundsOn()), 0);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <button
+      className="inset-row"
+      role="switch"
+      aria-checked={on ?? true}
+      onClick={() => {
+        const next = !(on ?? true);
+        setSoundsOn(next);
+        setOn(next);
+        if (next) play("pop");
+      }}
+    >
+      <span className="inset-icon sound-bg">{on === false ? "🔇" : "🔊"}</span>
+      <span className="inset-main">
+        <strong>Sounds</strong>
+        <span className="muted small">Little pops when you join, match or send</span>
+      </span>
+      <span className={`switch${on === false ? "" : " on"}`} aria-hidden>
+        <span />
+      </span>
+    </button>
+  );
+}
 
 export function ProfileView(props: Props) {
   const { plans, userId, name, email, isTest, interests, onInterests, attendancePlans, onToast, onTutorial, offline } = props;
@@ -193,6 +225,7 @@ export function ProfileView(props: Props) {
             </span>
             <IconChevronRight size={16} className="muted" />
           </Link>
+          <SoundToggle />
           {onTutorial && (
             <button className="inset-row" onClick={onTutorial}>
               <span className="inset-icon tut-bg">

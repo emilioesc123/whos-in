@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useExtras } from "./extras-store";
 import { Mascot } from "./mascot";
+import { play } from "./sounds";
 import { Avatar } from "./plan-card";
 import { Vinyl } from "./vinyl";
 
@@ -27,6 +28,10 @@ export function FriendMatchScreen({
   onClose: () => void;
 }) {
   const extras = useExtras(friend);
+  useEffect(() => {
+    play("match");
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);

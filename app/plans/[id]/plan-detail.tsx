@@ -23,6 +23,7 @@ import {
   type Participant,
   type Plan,
 } from "@/lib/plans";
+import { Backdrop } from "../../_feed/backdrop";
 import { Celebration, type CelebrationKind } from "../../_feed/celebrate";
 import "../../_feed/feed.css";
 import {
@@ -143,6 +144,7 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
 
   return (
     <div className="detail" style={{ "--cat": CATEGORY_COLOR[plan.category] } as React.CSSProperties}>
+      <Backdrop />
       <div className="detail-hero">
         <Scene category={plan.category} className="hero-scene" />
         <button className="circle-btn glass back-btn" onClick={goBack} aria-label="Back">

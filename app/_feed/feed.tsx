@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { interestScore, isActiveState, isExpired, myState, peopleIn, type Category, type Plan } from "@/lib/plans";
 import "./feed.css";
+import { Backdrop } from "./backdrop";
 import { Celebration, type CelebrationKind } from "./celebrate";
 import { IconCards, IconList, IconMap, IconPlus, IconUser } from "./icons";
 import { MapView } from "./map-view";
@@ -141,6 +142,7 @@ export function Feed(props: Props) {
 
   return (
     <div className={`app tab-${tab}`}>
+      <Backdrop />
       {tab !== "map" && (
         <header className="topbar">
           <span className="brand-mark" aria-hidden>
