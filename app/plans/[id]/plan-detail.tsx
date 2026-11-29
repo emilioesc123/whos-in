@@ -23,6 +23,7 @@ import {
   type Participant,
   type Plan,
 } from "@/lib/plans";
+import { Backdrop } from "../../_feed/backdrop";
 import { Celebration, type CelebrationKind } from "../../_feed/celebrate";
 import "../../_feed/feed.css";
 import {
@@ -43,6 +44,7 @@ import { LeaveButton } from "../../_feed/leave-button";
 import { addToCalendar, shareMessage, sharePlan } from "../../_feed/plan-links";
 import { Avatar } from "../../_feed/plan-card";
 import { FriendMatchScreen } from "../../_feed/friend-match";
+import { PlanMemories } from "../../_feed/memories";
 import { Scene } from "../../_feed/scene";
 import { useConnections, type FriendMatch } from "../../_feed/use-connections";
 import { useWeather } from "../../_feed/weather";
@@ -143,6 +145,7 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
 
   return (
     <div className="detail" style={{ "--cat": CATEGORY_COLOR[plan.category] } as React.CSSProperties}>
+      <Backdrop />
       <div className="detail-hero">
         <Scene category={plan.category} className="hero-scene" />
         <button className="circle-btn glass back-btn" onClick={goBack} aria-label="Back">
@@ -292,6 +295,15 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
             </span>
           </div>
         )}
+
+        <PlanMemories
+          plan={plan}
+          userId={userId}
+          member={inPlan}
+          started={started}
+          names={names}
+          onToast={(t) => setToast(t)}
+        />
 
         {hosting && (!started || requests.length > 0) && (
           <section className="group">

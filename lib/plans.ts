@@ -266,6 +266,11 @@ export function hkDayLabel(t: number | string, now: number) {
   return offset === 0 ? "Today" : offset === 1 ? "Tomorrow" : dateFmt.format(new Date(t));
 }
 
+// "Sat 28 Nov" in Hong Kong (an absolute date, for past things).
+export function hkDate(t: number | string) {
+  return dateFmt.format(new Date(t));
+}
+
 // "18:30" in Hong Kong.
 export function hkClock(iso: string) {
   return timeFmt.format(new Date(iso));

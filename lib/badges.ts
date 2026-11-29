@@ -28,7 +28,18 @@ export async function fetchHistory(supabase: SupabaseClient, userId: string): Pr
   };
 }
 
-export type Badge = { id: string; emoji: string; name: string; how: string; have: number; need: number };
+export type BadgeIcon = "flag" | "repeat" | "home" | "star" | "check" | "shield" | "compass" | "bolt" | "moon" | "users";
+// tiers: thresholds for bronze, silver, gold (one value = a single gold badge).
+export type Badge = { id: string; icon: BadgeIcon; name: string; how: string; have: number; tiers: number[] };
+
+export const TIER_NAMES = ["Bronze", "Silver", "Gold"];
+
+// 0 = locked; with 3 tiers 1/2/3 = bronze/silver/gold; a single tier is gold (3).
+export function tierOf(b: Badge) {
+  const met = b.tiers.filter((t) => b.have >= t).length;
+  if (b.tiers.length === 1) return met ? 3 : 0;
+  return met;
+}
 
 const hkHour = (iso: string) =>
   Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Hong_Kong", hour: "2-digit", hour12: false }).format(new Date(iso)));
@@ -48,15 +59,15 @@ export function computeBadges(h: History, friends: number): Badge[] {
   });
 
   return [
-    { id: "first", emoji: "🎉", name: "First plan", how: "Join your first plan", have: Math.min(joined.length, 1), need: 1 },
-    { id: "regular", emoji: "🔥", name: "Regular", how: "Join 5 plans", have: Math.min(joined.length, 5), need: 5 },
-    { id: "host", emoji: "🏠", name: "Host", how: "Post a plan", have: Math.min(h.hosted.length, 1), need: 1 },
-    { id: "superhost", emoji: "👑", name: "Super host", how: "Host 3 confirmed plans", have: Math.min(confirmedHosted, 3), need: 3 },
-    { id: "showed", emoji: "✅", name: "Showed up", how: "Be marked as came", have: Math.min(came, 1), need: 1 },
-    { id: "always", emoji: "💯", name: "Always there", how: "Be marked as came 5 times", have: Math.min(came, 5), need: 5 },
-    { id: "explorer", emoji: "🌈", name: "Explorer", how: "Plans in 3 categories", have: Math.min(cats.size, 3), need: 3 },
-    { id: "lastminute", emoji: "⚡", name: "Last-minute hero", how: "Join in the last hour before a deadline", have: lastMinute ? 1 : 0, need: 1 },
-    { id: "night", emoji: "🌙", name: "Night owl", how: "A plan starting after 9 pm", have: night ? 1 : 0, need: 1 },
-    { id: "social", emoji: "🤝", name: "Social", how: "Make 3 friends", have: Math.min(friends, 3), need: 3 },
+    { id: "first", icon: "flag", name: "First Plan", how: "Join your first plan", have: joined.length, tiers: [1] },
+    { id: "regular", icon: "repeat", name: "Regular", how: "Join plans (1 / 3 / 5)", have: joined.length, tiers: [1, 3, 5] },
+    { id: "host", icon: "home", name: "Host", how: "Post your first plan", have: h.hosted.length, tiers: [1] },
+    { id: "superhost", icon: "star", name: "Super Host", how: "Host confirmed plans (1 / 2 / 3)", have: confirmedHosted, tiers: [1, 2, 3] },
+    { id: "showed", icon: "check", name: "Showed Up", how: "Be marked as came by a host", have: came, tiers: [1] },
+    { id: "always", icon: "shield", name: "Always There", how: "Be marked as came (1 / 3 / 5)", have: came, tiers: [1, 3, 5] },
+    { id: "explorer", icon: "compass", name: "Explorer", how: "Plans in 3 different categories", have: cats.size, tiers: [3] },
+    { id: "lastminute", icon: "bolt", name: "Last-Minute", how: "Join in the last hour before a deadline", have: lastMinute ? 1 : 0, tiers: [1] },
+    { id: "night", icon: "moon", name: "Night Owl", how: "A plan starting after 9 pm", have: night ? 1 : 0, tiers: [1] },
+    { id: "social", icon: "users", name: "Connector", how: "Make friends (1 / 2 / 3)", have: friends, tiers: [1, 2, 3] },
   ];
 }

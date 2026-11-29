@@ -20,7 +20,12 @@ import "../../../_feed/feed.css";
 import { CategoryIcon, IconArrowLeft } from "../../../_feed/icons";
 import { Avatar } from "../../../_feed/plan-card";
 import { useLivePlan, useNow } from "../../../_feed/use-live";
+import { Backdrop } from "../../../_feed/backdrop";
 import { Mascot } from "../../../_feed/mascot";
+import { NotoEmoji } from "../../../_feed/noto-emoji";
+import { play } from "../../../_feed/sounds";
+import { REACTIONS, addRow, fetchReactions, removeRow, type Reaction, type ReactionMap, type ReactionRow } from "@/lib/reactions";
+import { isMissingSchema } from "@/lib/social";
 
 type Props = {
   initialPlan: Plan;
@@ -41,6 +46,11 @@ export function ChatRoom({ initialPlan, initialMessages, userId, initialError, s
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(initialError);
+  const [reactions, setReactions] = useState<ReactionMap>(() => new Map());
+  const [reactionsOn, setReactionsOn] = useState(true);
+  const [picker, setPicker] = useState<number | null>(null); // message id with the picker open
+  const press = useRef<{ id: number; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const lastTap = useRef<{ id: number; t: number } | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true); // keep the view pinned to the newest message
   const input = useRef<HTMLTextAreaElement>(null);
@@ -51,6 +61,83 @@ export function ChatRoom({ initialPlan, initialMessages, userId, initialError, s
   const { title, isTest } = splitTitle(plan.activity);
   const [c1, c2] = CATEGORY_GRADIENT[plan.category];
   const people = peopleIn(plan, "joined").length + 1;
+
+  // Reactions: load once for the messages we have, then follow realtime.
+  const savedIds = messages.filter((m) => typeof m.id === "number").map((m) => m.id as number);
+  const idsKey = savedIds.join(",");
+  useEffect(() => {
+    if (!member || offline || !idsKey) return;
+    let alive = true;
+    fetchReactions(createClient(), idsKey.split(",").map(Number)).then((r) => {
+      if (!alive) return;
+      setReactionsOn(r.available);
+      setReactions(r.map);
+    });
+    return () => {
+      alive = false;
+    };
+    // Load when the first batch of ids is known; realtime covers the rest.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [member, offline, idsKey === ""]);
+
+  useEffect(() => {
+    if (!member || offline) return;
+    const supabase = createClient();
+    const channel = supabase
+      .channel(`reactions-${plan.id}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "message_reactions" }, (payload) =>
+        setReactions((m) => addRow(m, payload.new as ReactionRow)),
+      )
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "message_reactions" }, (payload) =>
+        setReactions((m) => removeRow(m, payload.old as ReactionRow)),
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [member, plan.id, offline]);
+
+  const react = async (messageId: number, emoji: Reaction) => {
+    setPicker(null);
+    const mine = reactions.get(messageId)?.get(emoji)?.has(userId);
+    const row = { message_id: messageId, user_id: userId, emoji };
+    setReactions((m) => (mine ? removeRow(m, row) : addRow(m, row)));
+    if (!mine) play("plop");
+    if (offline) return;
+    const supabase = createClient();
+    const { error: err } = mine
+      ? await supabase.from("message_reactions").delete().match(row)
+      : await supabase.from("message_reactions").insert(row);
+    if (err) {
+      setReactions((m) => (mine ? addRow(m, row) : removeRow(m, row)));
+      if (isMissingSchema(err)) setReactionsOn(false);
+      else setError(rpcErrorMessage(err.message, "chat"));
+    }
+  };
+
+  // Long-press opens the picker; double-tap is a quick heart (like iMessage).
+  const bubbleHandlers = (m: ChatMessage) => {
+    if (!reactionsOn || typeof m.id !== "number") return {};
+    const id = m.id;
+    return {
+      onPointerDown: () => {
+        press.current = { id, timer: setTimeout(() => setPicker(id), 420) };
+      },
+      onPointerUp: () => {
+        if (press.current) clearTimeout(press.current.timer);
+        const now = performance.now();
+        if (lastTap.current && lastTap.current.id === id && now - lastTap.current.t < 320) {
+          lastTap.current = null;
+          void react(id, "heart");
+        } else lastTap.current = { id, t: now };
+      },
+      onPointerLeave: () => press.current && clearTimeout(press.current.timer),
+      onContextMenu: (e: React.MouseEvent) => {
+        e.preventDefault();
+        setPicker(id);
+      },
+    };
+  };
 
   // Live messages. Rows come without the profile, so names come from the plan.
   useEffect(() => {
@@ -97,6 +184,7 @@ export function ChatRoom({ initialPlan, initialMessages, userId, initialError, s
     };
     stick.current = true;
     setMessages((list) => [...list, temp]);
+    play("tick");
     setDraft("");
     setError(null);
     input.current?.focus();
@@ -168,7 +256,35 @@ export function ChatRoom({ initialPlan, initialMessages, userId, initialError, s
               {isHost && <span className="host-tag">Host</span>}
             </span>
           )}
-          <div className={`bubble${m.pending ? " pending" : ""}${m.failed ? " failed" : ""}`}>{m.body}</div>
+          <div className="bubble-wrap">
+            <div className={`bubble${m.pending ? " pending" : ""}${m.failed ? " failed" : ""}`} {...bubbleHandlers(m)}>
+              {m.body}
+            </div>
+            {picker === m.id && (
+              <div className={`react-picker ${mine ? "mine" : ""}`} role="menu" aria-label="React">
+                {REACTIONS.map((r) => (
+                  <button key={r} role="menuitem" className="react-opt" onClick={() => react(m.id as number, r)} aria-label={r}>
+                    <NotoEmoji name={r} size={30} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          {typeof m.id === "number" && reactions.get(m.id)?.size ? (
+            <div className="react-chips">
+              {[...reactions.get(m.id)!].map(([emoji, users]) => (
+                <button
+                  key={emoji}
+                  className={`react-chip${users.has(userId) ? " me" : ""}`}
+                  onClick={() => react(m.id as number, emoji)}
+                  aria-label={`${emoji} ${users.size}`}
+                >
+                  <NotoEmoji name={emoji} size={18} play={false} />
+                  {users.size > 1 && <span>{users.size}</span>}
+                </button>
+              ))}
+            </div>
+          ) : null}
           {lastOfGroup && (
             <span className="msg-time">
               {m.failed ? (
@@ -189,6 +305,7 @@ export function ChatRoom({ initialPlan, initialMessages, userId, initialError, s
 
   return (
     <div className="chat" style={{ "--c1": c1, "--c2": c2 } as React.CSSProperties}>
+      <Backdrop />
       <header className="chat-head">
         <button className="circle-btn plain" onClick={goBack} aria-label="Back">
           <IconArrowLeft size={20} />
@@ -220,7 +337,14 @@ export function ChatRoom({ initialPlan, initialMessages, userId, initialError, s
         </div>
       ) : (
         <>
-          <div className="chat-scroll" ref={scroller} onScroll={onScroll}>
+          <div
+            className="chat-scroll"
+            ref={scroller}
+            onScroll={onScroll}
+            onClick={(e) => {
+              if (picker !== null && !(e.target as HTMLElement).closest(".react-picker")) setPicker(null);
+            }}
+          >
             <div className="chat-intro">
               <span className="chat-intro-icon">
                 <CategoryIcon category={plan.category} size={26} />
@@ -234,7 +358,9 @@ export function ChatRoom({ initialPlan, initialMessages, userId, initialError, s
             {messages.length === 0 && (
               <div className="chat-empty">
                 <Mascot pose="wave" size={110} />
-                <p>Say hi to the group!</p>
+                <p className="say-hi">
+                  Say hi to the group! <NotoEmoji name="wave" size={28} />
+                </p>
               </div>
             )}
             {rows}
