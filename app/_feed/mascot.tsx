@@ -1,17 +1,21 @@
 // "Whoz", the app's mascot: a round character drawn in SVG and animated with CSS
 // (blinking eyes, waving, jumping...). Original artwork for this project.
 import { useId } from "react";
+import type { Category } from "@/lib/plans";
 
 export type MascotPose = "wave" | "cheer" | "swipe-right" | "swipe-left" | "wait" | "sent" | "think";
 
 type Props = {
   pose?: MascotPose;
+  // Dress-up per plan category: sport headband, chef hat, study glasses, party hat.
+  outfit?: Category | null;
   size?: number;
   colors?: [string, string];
   className?: string;
 };
 
-export function Mascot({ pose = "wave", size = 140, colors = ["#ff4f81", "#7b5cff"], className }: Props) {
+export function Mascot({ pose = "wave", size = 140, colors = ["#ff4f81", "#7b5cff"], className, outfit }: Props) {
+  const hatOn = outfit === "meal" || outfit === "board_game"; // hats hide the antenna
   const id = useId().replace(/:/g, "");
   const grad = `mg-${id}`;
   const mirrored = pose === "swipe-left";
@@ -21,7 +25,7 @@ export function Mascot({ pose = "wave", size = 140, colors = ["#ff4f81", "#7b5cf
       viewBox="0 0 200 200"
       width={size}
       height={size}
-      className={`mascot pose-${pose} ${className ?? ""}`}
+      className={`mascot pose-${pose}${outfit ? ` outfit-${outfit}` : ""} ${className ?? ""}`}
       aria-hidden
     >
       <defs>
@@ -61,8 +65,12 @@ export function Mascot({ pose = "wave", size = 140, colors = ["#ff4f81", "#7b5cf
           />
           <ellipse cx="100" cy="134" rx="36" ry="30" fill="rgba(255,255,255,0.22)" />
           {/* antenna */}
-          <path d="M100 46 C100 34 108 28 114 26" stroke={colors[0]} strokeWidth="5" strokeLinecap="round" fill="none" />
-          <circle className="m-antenna" cx="116" cy="25" r="7" fill="#ffc53d" />
+          {!hatOn && (
+            <>
+              <path d="M100 46 C100 34 108 28 114 26" stroke={colors[0]} strokeWidth="5" strokeLinecap="round" fill="none" />
+              <circle className="m-antenna" cx="116" cy="25" r="7" fill="#ffc53d" />
+            </>
+          )}
 
           {/* face */}
           <g className="m-eyes">
@@ -82,6 +90,8 @@ export function Mascot({ pose = "wave", size = 140, colors = ["#ff4f81", "#7b5cf
           ) : (
             <path d="M88 122 Q100 136 112 122" stroke="#1f1235" strokeWidth="4" strokeLinecap="round" fill={pose === "cheer" ? "#1f1235" : "none"} />
           )}
+
+          <Outfit outfit={outfit} />
 
           {/* right arm + what it holds */}
           <g className="m-arm-r">
@@ -126,4 +136,48 @@ export function Mascot({ pose = "wave", size = 140, colors = ["#ff4f81", "#7b5cf
       )}
     </svg>
   );
+}
+
+// Accessories drawn in the mascot's 200x200 space; they move with the body.
+function Outfit({ outfit }: { outfit?: Category | null }) {
+  if (outfit === "sport")
+    return (
+      <g className="m-outfit">
+        <path d="M44 84 C66 64 134 64 156 84 L154 97 C132 79 68 79 46 97 Z" fill="#ef4444" />
+        <path d="M46 90 C68 72 132 72 154 90" stroke="#fff" strokeWidth="3" fill="none" opacity="0.9" />
+        <path d="M150 88 l14 -6 -4 12 z" fill="#ef4444" />
+        <path className="m-sweat" d="M146 108 c-5 7 -5 12 0 13 c5 -1 5 -6 0 -13z" fill="#7dd3fc" />
+      </g>
+    );
+  if (outfit === "meal")
+    return (
+      <g className="m-outfit m-hat">
+        <path d="M66 58 L134 58 L131 44 L69 44 Z" fill="#fff" stroke="#d9d3ea" strokeWidth="2" />
+        <circle cx="76" cy="36" r="15" fill="#fff" stroke="#d9d3ea" strokeWidth="2" />
+        <circle cx="124" cy="36" r="15" fill="#fff" stroke="#d9d3ea" strokeWidth="2" />
+        <circle cx="100" cy="27" r="20" fill="#fff" stroke="#d9d3ea" strokeWidth="2" />
+        <path d="M66 46 L134 46 L134 50 L66 50 Z" fill="#fff" />
+        <path d="M74 52 H126" stroke="#e7e2f3" strokeWidth="2" />
+      </g>
+    );
+  if (outfit === "study")
+    return (
+      <g className="m-outfit">
+        <circle cx="82" cy="100" r="16" fill="rgba(255,255,255,0.18)" stroke="#2a1f4a" strokeWidth="4" />
+        <circle cx="118" cy="100" r="16" fill="rgba(255,255,255,0.18)" stroke="#2a1f4a" strokeWidth="4" />
+        <path d="M98 99 Q100 95 102 99" stroke="#2a1f4a" strokeWidth="4" fill="none" strokeLinecap="round" />
+        <path d="M66 98 L48 92 M134 98 L152 92" stroke="#2a1f4a" strokeWidth="4" strokeLinecap="round" />
+        <path d="M72 92 l6 -4" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity="0.8" />
+      </g>
+    );
+  if (outfit === "board_game")
+    return (
+      <g className="m-outfit m-hat">
+        <path d="M80 54 L122 50 L106 4 Z" fill="#ffc53d" />
+        <path d="M86 40 L114 37 M93 24 L110 22" stroke="#ff4f81" strokeWidth="5" strokeLinecap="round" />
+        <path d="M80 54 L122 50" stroke="#e0a400" strokeWidth="3" strokeLinecap="round" />
+        <circle className="m-pompom" cx="106" cy="5" r="7" fill="#7b5cff" />
+      </g>
+    );
+  return null;
 }

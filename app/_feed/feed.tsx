@@ -146,7 +146,8 @@ export function Feed(props: Props) {
       {tab !== "map" && (
         <header className="topbar">
           <span className="brand-mark" aria-hidden>
-            <span className="logo">W?</span>
+            {/* eslint-disable-next-line @next/next/no-img-element -- small static SVG logo */}
+            <img className="logo-img" src="/whoz.svg" alt="" width={34} height={34} />
           </span>
           <span className="wordmark">Who&apos;s In?</span>
           <Link href="/new" className="icon-button grad-bg" aria-label="Post a plan">

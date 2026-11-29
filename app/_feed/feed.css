@@ -1862,3 +1862,22 @@ body:has(.splash) { background: #efe5ff; }
 @media (prefers-reduced-motion: reduce) { .polaroid, .lightbox, .lightbox-img, .spinner { animation: none; } }
 .title-emoji { display: inline-block; vertical-align: middle; margin-left: 6px; font-style: normal; }
 .say-hi { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Whoz outfits */
+.mascot .m-sweat { transform-box: fill-box; transform-origin: top; animation: sweat 1.8s ease-in infinite; }
+@keyframes sweat { 0%, 30% { transform: translateY(0); opacity: 0; } 45% { opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
+.mascot .m-hat { transform-box: fill-box; transform-origin: 50% 100%; animation: hat-wiggle 2.4s ease-in-out infinite; }
+@keyframes hat-wiggle { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
+.mascot .m-pompom { transform-box: fill-box; transform-origin: center; animation: m-glow 1.2s ease-in-out infinite; }
+.scene.has-mascot .scene-art { left: 38%; }
+.scene-mascot { position: absolute; z-index: 1; right: 2%; width: 40%; max-width: 170px; pointer-events: none; }
+.scene-mascot svg { width: 100%; height: auto; display: block; }
+.scene-mascot .mascot .m-pupils circle:nth-child(-n + 2) { fill: #3b2a7a; }
+.sc-scene .scene-mascot { top: 10%; }
+.sc-scene.has-mascot .scene-art { top: 12%; width: min(56%, 230px); }
+.hero-scene .scene-mascot { top: calc(42px + var(--safe-t)); width: 34%; }
+.hero-scene.has-mascot .scene-art { width: 160px; }
+
+/* Whoz logo */
+.logo-img { display: block; width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 4px 14px rgba(123, 92, 255, 0.35); }
+.splash-logo.logo-img { width: 72px; height: 72px; border-radius: 20px; }

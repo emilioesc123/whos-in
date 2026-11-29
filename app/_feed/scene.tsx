@@ -2,6 +2,10 @@
 // Used as the "photo" of a swipe card and as the plan page hero.
 // Motion stops when the user prefers reduced motion (see feed.css).
 import { CATEGORY_GRADIENT, type Category } from "@/lib/plans";
+import { Mascot, type MascotPose } from "./mascot";
+
+// Whoz's pose next to each category's scene.
+const POSE: Record<Category, MascotPose> = { sport: "wave", meal: "wave", study: "think", board_game: "cheer" };
 
 const W = "rgba(255,255,255,0.95)";
 const W2 = "rgba(255,255,255,0.35)";
@@ -115,11 +119,11 @@ function Games() {
   );
 }
 
-export function Scene({ category, className }: { category: Category; className?: string }) {
+export function Scene({ category, className, mascot = true }: { category: Category; className?: string; mascot?: boolean }) {
   const [c1, c2] = CATEGORY_GRADIENT[category] ?? ["#6366f1", "#ec4899"];
   return (
     <div
-      className={`scene ${className ?? ""}`}
+      className={`scene${mascot ? " has-mascot" : ""} ${className ?? ""}`}
       style={{ "--c1": c1, "--c2": c2 } as React.CSSProperties}
       aria-hidden
     >
@@ -132,6 +136,11 @@ export function Scene({ category, className }: { category: Category; className?:
         {category === "study" && <Study />}
         {category === "board_game" && <Games />}
       </svg>
+      {mascot && (
+        <span className="scene-mascot">
+          <Mascot pose={POSE[category]} outfit={category} size={140} colors={["#ffffff", "#ece6ff"]} />
+        </span>
+      )}
     </div>
   );
 }
