@@ -178,7 +178,17 @@ function SongSheet({ onClose, onPick }: { onClose: () => void; onPick: (s: Favor
           ))}
         </div>
         <div className="song-results">
-          {state === "loading" && results.length === 0 && <p className="muted center">Searching…</p>}
+          {state === "loading" &&
+            results.length === 0 &&
+            [0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="song-row" aria-hidden>
+                <span className="sk" style={{ width: 48, height: 48, borderRadius: 8 }} />
+                <span className="inset-main" style={{ gap: 6 }}>
+                  <span className="sk" style={{ width: "60%", height: 14, borderRadius: 6 }} />
+                  <span className="sk" style={{ width: "35%", height: 10, borderRadius: 5 }} />
+                </span>
+              </div>
+            ))}
           {state === "error" && <p className="muted center">Could not reach Apple Music search. Try again.</p>}
           {results.map((r) => (
             <button key={r.trackId} className="song-row" onClick={() => onPick(r)}>
