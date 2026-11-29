@@ -21,6 +21,12 @@ on conflict (id) do nothing;
 drop policy if exists "avatars: upload own" on storage.objects;
 create policy "avatars: upload own" on storage.objects for insert to authenticated
   with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+-- Uploads use upsert (replace the old photo), and Supabase Storage needs
+-- SELECT as well as INSERT and UPDATE for that. Reading is limited to your own
+-- folder; everyone else sees photos through the public URL.
+drop policy if exists "avatars: read own" on storage.objects;
+create policy "avatars: read own" on storage.objects for select to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 drop policy if exists "avatars: update own" on storage.objects;
 create policy "avatars: update own" on storage.objects for update to authenticated
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
