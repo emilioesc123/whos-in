@@ -2,14 +2,21 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
-import { isActiveState, isExpired, myState, peopleIn, type Category, type Plan } from "@/lib/plans";
+import { useCallback, useEffect, useState } from "react";
+import { interestScore, isActiveState, isExpired, myState, peopleIn, type Category, type Plan } from "@/lib/plans";
 import "./feed.css";
 import { Celebration, type CelebrationKind } from "./celebrate";
 import { IconCards, IconList, IconMap, IconPlus, IconUser } from "./icons";
 import { MapView } from "./map-view";
+import { Onboarding, tutorialSeen } from "./onboarding";
+import { markExtrasUnavailable, seedExtras, setExtrasOffline } from "./extras-store";
+import { FriendMatchScreen } from "./friend-match";
+import { useConnections, type FriendMatch } from "./use-connections";
+import type { History } from "@/lib/badges";
+import type { ProfileExtras } from "@/lib/social";
 import { PlanList } from "./plan-list";
 import { ProfileView } from "./profile-view";
+import { SoonBanner } from "./soon-banner";
 import { SwipeDeck } from "./swipe-deck";
 import type { Tab } from "./tabs";
 import { usePlanActions, usePromotionNotice, type Promotion } from "./use-plan-actions";
@@ -22,18 +29,41 @@ type Props = {
   serverNow: number;
   initialError: string | null;
   initialTab: Tab;
-  me: { name: string; email: string; isTest: boolean; hasProfile: boolean };
+  attendancePlans?: Plan[];
+  history?: History;
+  myExtras?: ProfileExtras | null;
+  socialReady?: boolean;
+  offline?: boolean; // local preview only
+  me: { name: string; email: string; isTest: boolean; hasProfile: boolean; interests: string[] };
 };
 
 // The signed-in app: Discover (swipe), Map, Plans, Me, with a bottom tab bar.
-export function Feed({ initialPlans, userId, serverNow, initialError, initialTab, me }: Props) {
+export function Feed(props: Props) {
+  const { initialPlans, userId, serverNow, initialError, initialTab, me, attendancePlans = [] } = props;
+  const { history = { joins: [], hosted: [] }, myExtras = null, socialReady = true, offline } = props;
   const router = useRouter();
   const now = useNow(serverNow);
   const { plans, error, refetch } = useLivePlans(initialPlans);
-  const { join, leave, busy, toast } = usePlanActions(refetch);
+  const { join, leave, busy, toast, setToast } = usePlanActions(refetch);
   const [tab, setTabState] = useState<Tab>(initialTab);
   const [segment, setSegment] = useState<"upcoming" | "mine">("upcoming");
   const [category, setCategory] = useState<Category | "all">("all");
+  const [interests, setInterests] = useState<string[]>(me.interests);
+  const [showTutorial, setShowTutorial] = useState(false);
+  const [match, setMatch] = useState<FriendMatch | null>(null);
+  // Seed the shared photo/song cache with mine (from the server).
+  useEffect(() => {
+    if (offline) setExtrasOffline(true);
+    if (!socialReady) markExtrasUnavailable();
+    if (myExtras) seedExtras([myExtras]);
+  }, [myExtras, socialReady, offline]);
+  // First visit on this browser: show the 3-step intro.
+  // (after a short pause, so the app paints first).
+  useEffect(() => {
+    if (tutorialSeen()) return;
+    const t = setTimeout(() => setShowTutorial(true), 350);
+    return () => clearTimeout(t);
+  }, []);
   const [celebration, setCelebration] = useState<{ kind: CelebrationKind; plan: Plan } | null>(null);
   // Plans swiped away in this visit (most recent last). Skips are not saved anywhere.
   const [skipped, setSkipped] = useState<string[]>([]);
@@ -52,6 +82,13 @@ export function Feed({ initialPlans, userId, serverNow, initialError, initialTab
   );
   usePromotionNotice(plans, userId, onPromoted);
 
+  const knownNames = new Map<string, string>();
+  for (const p of plans) {
+    if (p.host) knownNames.set(p.host_id, p.host.display_name);
+    p.participations.forEach((x) => x.profile && knownNames.set(x.user_id, x.profile.display_name));
+  }
+  const friends = useConnections(userId, { onMatch: setMatch, onToast: setToast, names: knownNames, offline });
+
   // Swipe deck: joinable plans only. Hidden: expired, cancelled, hosted by me,
   // and plans I already joined, requested or am waiting for.
   const deck = plans
@@ -65,7 +102,11 @@ export function Feed({ initialPlans, userId, serverNow, initialError, initialTab
         !joining.has(p.id) &&
         (category === "all" || p.category === category),
     )
-    .sort((a, b) => Date.parse(a.deadline) - Date.parse(b.deadline));
+    // "For you": plans matching my interests first, then the nearest deadline.
+    .sort(
+      (a, b) =>
+        interestScore(b, interests) - interestScore(a, interests) || Date.parse(a.deadline) - Date.parse(b.deadline),
+    );
 
   const doJoin = async (plan: Plan) => {
     setJoining((s) => new Set(s).add(plan.id));
@@ -84,7 +125,7 @@ export function Feed({ initialPlans, userId, serverNow, initialError, initialTab
   const inCount = plans.filter((p) => isActiveState(myState(p, userId))).length;
   const toApprove = plans
     .filter((p) => p.host_id === userId)
-    .reduce((n, p) => n + peopleIn(p, "requested").length, 0);
+    .reduce((n, p) => n + peopleIn(p, "requested").length, 0) + attendancePlans.length;
   const rawError = error ?? initialError;
   const shownError =
     rawError && /failed to fetch|network|load failed/i.test(rawError)
@@ -114,6 +155,7 @@ export function Feed({ initialPlans, userId, serverNow, initialError, initialTab
 
       <main className="app-main">
         {shownError && <p className="banner-error">{shownError}</p>}
+        <SoonBanner plans={plans} userId={userId} now={now} />
         {!me.hasProfile && (
           <p className="banner-error">No profile row for this user yet. Seed profiles (task 2) before the demo.</p>
         )}
@@ -123,6 +165,7 @@ export function Feed({ initialPlans, userId, serverNow, initialError, initialTab
             plans={deck}
             now={now}
             userId={userId}
+            interests={interests}
             category={category}
             onCategory={setCategory}
             onJoin={doJoin}
@@ -146,7 +189,25 @@ export function Feed({ initialPlans, userId, serverNow, initialError, initialTab
             onSegment={setSegment}
           />
         )}
-        {tab === "me" && <ProfileView plans={plans} userId={userId} name={me.name} email={me.email} isTest={me.isTest} />}
+        {tab === "me" && (
+          <ProfileView
+            plans={plans}
+            userId={userId}
+            name={me.name}
+            email={me.email}
+            isTest={me.isTest}
+            interests={interests}
+            onInterests={setInterests}
+            attendancePlans={attendancePlans}
+            onToast={setToast}
+            onTutorial={() => setShowTutorial(true)}
+            history={history}
+            friendIds={friends.friendIds}
+            knownNames={knownNames}
+            socialAvailable={socialReady && friends.conn.available}
+            offline={offline}
+          />
+        )}
       </main>
 
       <nav className="tabbar" aria-label="Main">
@@ -172,12 +233,19 @@ export function Feed({ initialPlans, userId, serverNow, initialError, initialTab
         </div>
       )}
 
+      {showTutorial && <Onboarding onDone={() => setShowTutorial(false)} />}
+
+      {match && (
+        <FriendMatchScreen me={userId} myName={me.name} friend={match.userId} friendName={match.name} onClose={() => setMatch(null)} />
+      )}
+
       {celebration && (
         <Celebration
           kind={celebration.kind}
           plan={celebration.plan}
           now={now}
           myName={me.name}
+          myId={userId}
           onClose={() => setCelebration(null)}
         />
       )}

@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
+import { canChat } from "@/lib/chat";
 import { findPlace } from "@/lib/places";
 import {
   CATEGORY_COLOR,
@@ -27,6 +28,10 @@ import "../../_feed/feed.css";
 import {
   CategoryIcon,
   IconArrowLeft,
+  IconCalendar,
+  IconChat,
+  IconChevronRight,
+  IconShare,
   IconClock,
   IconExternal,
   IconHourglass,
@@ -35,8 +40,12 @@ import {
   IconUsers,
 } from "../../_feed/icons";
 import { LeaveButton } from "../../_feed/leave-button";
+import { addToCalendar, shareMessage, sharePlan } from "../../_feed/plan-links";
 import { Avatar } from "../../_feed/plan-card";
+import { FriendMatchScreen } from "../../_feed/friend-match";
 import { Scene } from "../../_feed/scene";
+import { useConnections, type FriendMatch } from "../../_feed/use-connections";
+import { useWeather } from "../../_feed/weather";
 import { usePlanActions, usePromotionNotice, type Promotion } from "../../_feed/use-plan-actions";
 import { useLivePlan, useNow } from "../../_feed/use-live";
 
@@ -53,8 +62,16 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
   const router = useRouter();
   const now = useNow(serverNow);
   const { plan, refetch } = useLivePlan(initialPlan);
-  const { join, leave, approve, busy, toast } = usePlanActions(refetch);
+  const { join, leave, approve, markAttendance, busy, toast, setToast } = usePlanActions(refetch);
   const [celebration, setCelebration] = useState<CelebrationKind | null>(null);
+  const [match, setMatch] = useState<FriendMatch | null>(null);
+  const names = useMemo(() => {
+    const m = new Map<string, string>();
+    if (plan.host) m.set(plan.host_id, plan.host.display_name);
+    plan.participations.forEach((x) => x.profile && m.set(x.user_id, x.profile.display_name));
+    return m;
+  }, [plan]);
+  const friends = useConnections(userId, { onMatch: setMatch, onToast: (t) => setToast(t), names });
   const asList = useMemo(() => [plan], [plan]);
   const onPromoted = useCallback((p: Promotion) => setCelebration(p.from === "waitlisted" ? "promoted" : "approved"), []);
   usePromotionNotice(asList, userId, onPromoted);
@@ -77,6 +94,7 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
   const minPct = Math.min(100, (plan.min_joiners / plan.capacity) * 100);
   const toConfirm = Math.max(0, plan.min_joiners - joined.length);
 
+  const weather = useWeather(plan, now);
   const place = findPlace(plan.area, plan.venue_note);
   const pin = useMemo(
     () =>
@@ -96,6 +114,31 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
     if (result) setCelebration(result);
   };
 
+  const share = async () => {
+    const msg = shareMessage(await sharePlan(plan, now));
+    if (msg) setToast(msg);
+  };
+  const inPlan = hosting || mine === "joined";
+
+  // "+" to become friends: both in this confirmed plan (host or joined).
+  const canConnect = plan.status === "confirmed" && inPlan && friends.conn.available;
+  const plusFor = (otherId: string, otherName: string) => {
+    if (!canConnect || otherId === userId) return null;
+    if (friends.isFriend(otherId)) return <span className="pill friend">Friends 🤝</span>;
+    if (friends.conn.sent.has(otherId)) return <span className="pill sent">Sent ✓</span>;
+    return (
+      <button
+        className="plus-btn"
+        disabled={friends.busy.has(otherId)}
+        onClick={() => friends.connect(plan.id, otherId, otherName)}
+        aria-label={`Add ${otherName} as a friend`}
+        title="Add as friend"
+      >
+        +
+      </button>
+    );
+  };
+
   const joinLabel = plan.needs_approval ? "Request to join" : full ? "Join waiting list" : "Join plan";
 
   return (
@@ -105,11 +148,16 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
         <button className="circle-btn glass back-btn" onClick={goBack} aria-label="Back">
           <IconArrowLeft size={20} />
         </button>
-        <span className={`glass-pill status-${status.tone} hero-status`}>{status.label}</span>
+        <button className="circle-btn glass share-btn" onClick={share} aria-label="Share this plan">
+          <IconShare size={19} />
+        </button>
         <div className="hero-text">
-          <span className="glass-pill">
-            <CategoryIcon category={plan.category} size={14} />
-            {CATEGORY_LABEL[plan.category]}
+          <span className="hero-pills">
+            <span className="glass-pill">
+              <CategoryIcon category={plan.category} size={14} />
+              {CATEGORY_LABEL[plan.category]}
+            </span>
+            <span className={`glass-pill status-${status.tone}`}>{status.label}</span>
           </span>
           <h1 className="hero-title">
             {title}
@@ -151,6 +199,23 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
           </div>
         </div>
 
+        {weather && (
+          <div className={`weather-card${weather.rainy ? " rainy" : ""}`}>
+            <span className="weather-emoji">{weather.emoji}</span>
+            <span className="inset-main">
+              <strong>
+                {weather.label} · {weather.temp}
+              </strong>
+              <span className="small">
+                {weather.today ? "Now in Sha Tin" : `Forecast for ${hkDayLabel(plan.starts_at, now)}`}
+                {weather.rain ? ` · ${weather.rain.toLowerCase()} chance of rain` : ""}
+                {weather.rainy && plan.category === "sport" ? " · check with the host" : ""}
+              </span>
+            </span>
+            <span className="weather-src">HKO</span>
+          </div>
+        )}
+
         <section className="card cap-card" aria-label={`${joined.length} of ${plan.capacity} places filled`}>
           <div className="cap-head">
             <div>
@@ -188,7 +253,47 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
           </section>
         )}
 
-        {hosting && (
+        {(inPlan || isActiveState(mine)) && !started && (
+          <div className="quick-actions">
+            {inPlan && (
+              <button className="qa-btn" onClick={() => addToCalendar(plan)}>
+                <IconCalendar size={20} />
+                Add to calendar
+              </button>
+            )}
+            <button className="qa-btn" onClick={share}>
+              <IconShare size={20} />
+              Invite friends
+            </button>
+          </div>
+        )}
+
+        {canChat(plan, userId) ? (
+          <Link href={`/plans/${plan.id}/chat`} className="chat-card">
+            <span className="chat-icon">
+              <IconChat size={22} />
+            </span>
+            <span className="inset-main">
+              <strong>Group chat</strong>
+              <span className="muted small">Talk to the {joined.length + 1} people in this plan</span>
+            </span>
+            <IconChevronRight size={16} className="muted" />
+          </Link>
+        ) : (
+          <div className="chat-card locked" aria-disabled>
+            <span className="chat-icon">
+              <IconChat size={22} />
+            </span>
+            <span className="inset-main">
+              <strong>Group chat 🔒</strong>
+              <span className="muted small">
+                {mine === "waitlisted" || mine === "requested" ? "Opens when you get a place" : "Join the plan to unlock it"}
+              </span>
+            </span>
+          </div>
+        )}
+
+        {hosting && (!started || requests.length > 0) && (
           <section className="group">
             <h2 className="section-title">
               Requests to join <span className="count">{requests.length}</span>
@@ -201,7 +306,7 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
                   const key = `approve:${plan.id}:${p.user_id}`;
                   return (
                     <div key={p.user_id} className="inset-row">
-                      <Avatar name={name(p)} size={36} />
+                      <Avatar userId={p.user_id} name={name(p)} size={36} />
                       <span className="inset-main">
                         <strong>{name(p)}</strong>
                         <span className="muted small">wants to join</span>
@@ -220,6 +325,68 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
             </div>
           </section>
         )}
+        {hosting && started && (
+          <section className="group attendance">
+            <h2 className="section-title">Who showed up?</h2>
+            {plan.status !== "confirmed" ? (
+              <p className="inset-row muted small inset">Attendance is only kept for confirmed plans.</p>
+            ) : (
+              <>
+                <div className="inset">
+                  {joined.length === 0 && <p className="inset-row muted">Nobody joined this plan.</p>}
+                  {joined.map((p) => {
+                    const key = `attend:${plan.id}:${p.user_id}`;
+                    const done = p.attended === true || p.attended === false;
+                    return (
+                      <div key={p.user_id} className="inset-row">
+                        <Avatar userId={p.user_id} name={name(p)} size={36} />
+                        <span className="inset-main">
+                          <strong>{name(p)}</strong>
+                          <span className="muted small">
+                            {p.attended === true ? "Came" : p.attended === false ? "No-show" : "Not marked yet"}
+                          </span>
+                        </span>
+                        {done ? (
+                          <span className={`pill ${p.attended ? "joined" : "urgent"}`}>{p.attended ? "✓ Came" : "No-show"}</span>
+                        ) : (
+                          <span className="attend-btns">
+                            <button
+                              className="attend yes"
+                              disabled={busy.has(key)}
+                              onClick={() => markAttendance(plan.id, p.user_id, name(p), true)}
+                              aria-label={`${name(p)} came`}
+                            >
+                              ✓
+                            </button>
+                            <button
+                              className="attend no"
+                              disabled={busy.has(key)}
+                              onClick={() => {
+                                if (
+                                  window.confirm(
+                                    `Mark ${name(p)} as a no-show? It lowers their private reliability score. A second no-show pauses joining for 2 weeks.`,
+                                  )
+                                )
+                                  markAttendance(plan.id, p.user_id, name(p), false);
+                              }}
+                              aria-label={`${name(p)} did not come`}
+                            >
+                              ✕
+                            </button>
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="muted small fine-print">
+                  Reliability scores are private. They only decide who moves up first on waiting lists.
+                </p>
+              </>
+            )}
+          </section>
+        )}
+
         {!hosting && requests.length > 0 && (
           <p className="muted small center">
             {requests.length} request{requests.length === 1 ? "" : "s"} waiting for the host
@@ -253,7 +420,7 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
           </h2>
           <div className="inset">
             <div className="inset-row">
-              <Avatar name={plan.host?.display_name} size={36} you={hosting} />
+              <Avatar userId={plan.host_id} name={plan.host?.display_name} size={36} you={hosting} />
               <span className="inset-main">
                 <strong>
                   {plan.host?.display_name ?? "Host"}
@@ -261,10 +428,11 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
                 </strong>
                 <span className="muted small">Host</span>
               </span>
+              {plusFor(plan.host_id, plan.host?.display_name ?? "the host")}
             </div>
             {joined.map((p) => (
               <div key={p.user_id} className="inset-row">
-                <Avatar name={name(p)} size={36} you={p.user_id === userId} />
+                <Avatar userId={p.user_id} name={name(p)} size={36} you={p.user_id === userId} />
                 <span className="inset-main">
                   <strong>
                     {name(p)}
@@ -272,6 +440,7 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
                   </strong>
                   <span className="muted small">Joined</span>
                 </span>
+                {plusFor(p.user_id, name(p))}
               </div>
             ))}
             {Array.from({ length: Math.min(3, Math.max(0, plan.capacity - joined.length)) }, (_, i) => (
@@ -297,7 +466,7 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
               waiting.map((p, i) => (
                 <div key={p.user_id} className="inset-row">
                   <span className="queue-no">{i + 1}</span>
-                  <Avatar name={name(p)} size={36} you={p.user_id === userId} />
+                  <Avatar userId={p.user_id} name={name(p)} size={36} you={p.user_id === userId} />
                   <span className="inset-main">
                     <strong>
                       {name(p)}
@@ -351,12 +520,17 @@ export function PlanDetail({ initialPlan, userId, myName, serverNow }: Props) {
         </div>
       )}
 
+      {match && (
+        <FriendMatchScreen me={userId} myName={myName} friend={match.userId} friendName={match.name} onClose={() => setMatch(null)} />
+      )}
+
       {celebration && (
         <Celebration
           kind={celebration}
           plan={plan}
           now={now}
           myName={myName}
+          myId={userId}
           onClose={() => setCelebration(null)}
           inPlan
         />

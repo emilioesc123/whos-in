@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { CATEGORY_COLOR, CATEGORY_LABEL, type Category, type Plan } from "@/lib/plans";
+import { CATEGORY_COLOR, CATEGORY_LABEL, interestScore, type Category, type Plan } from "@/lib/plans";
 import { CategoryIcon, IconCheck, IconInfo, IconPlus, IconRewind, IconX } from "./icons";
+import { Mascot } from "./mascot";
 import { SwipeCard } from "./swipe-card";
 import { useHaptic } from "./use-plan-actions";
 
@@ -16,6 +17,7 @@ type Props = {
   plans: Plan[];
   now: number;
   userId: string;
+  interests: string[];
   category: Category | "all";
   onCategory: (c: Category | "all") => void;
   onJoin: (plan: Plan) => void;
@@ -30,7 +32,7 @@ type Props = {
 // Right = join, left = skip, tap = details. The buttons and the arrow keys do
 // the same for anyone who cannot or does not want to swipe.
 export function SwipeDeck(props: Props) {
-  const { plans, now, userId, category, onCategory, onJoin, onSkip, onOpen, onRewind, canRewind, onReset, skippedCount } =
+  const { plans, now, userId, interests, category, onCategory, onJoin, onSkip, onOpen, onRewind, canRewind, onReset, skippedCount } =
     props;
   const [drag, setDrag] = useState({ x: 0, y: 0, active: false });
   const [leaving, setLeaving] = useState<"left" | "right" | null>(null);
@@ -136,8 +138,8 @@ export function SwipeDeck(props: Props) {
             <span />
             <span />
             <span />
-            <div className="radar-core">
-              <IconCheck size={30} />
+            <div className="radar-mascot">
+              <Mascot pose="think" size={120} />
             </div>
           </div>
           <h2>You&apos;re all caught up</h2>
@@ -193,7 +195,7 @@ export function SwipeDeck(props: Props) {
           <div className="stamp skip" style={{ opacity: Math.max(0, -progress) * 1.2 }} aria-hidden>
             SKIP
           </div>
-          <SwipeCard plan={top} now={now} userId={userId} />
+          <SwipeCard plan={top} now={now} userId={userId} match={interestScore(top, interests) === 2} />
         </div>
       </div>
 

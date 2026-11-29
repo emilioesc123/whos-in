@@ -19,6 +19,7 @@ import {
   type Plan,
 } from "@/lib/plans";
 import { CategoryIcon, IconLocate, IconPin } from "./icons";
+import { Mascot } from "./mascot";
 import { CapacityRing } from "./plan-card";
 import type { MapPoint } from "./plan-map";
 
@@ -157,6 +158,7 @@ export function MapView({ plans, now, userId, busy, onJoin }: Props) {
       <div className="map-bottom">
         {points.length === 0 ? (
           <div className="map-card-empty">
+            <Mascot pose="think" size={64} className="map-empty-mascot" />
             <strong>No plans on the map</strong>
             <span className="muted small">
               {unplaced.length > 0

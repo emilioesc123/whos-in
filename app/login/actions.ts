@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { safeNext } from "@/lib/safe-next";
 import { createClient } from "@/lib/supabase/server";
 import { testAccountEmails, testAccountPassword } from "@/lib/test-accounts";
 
@@ -17,7 +18,7 @@ export async function signInWithPassword(
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: error.message };
-  redirect("/");
+  redirect(safeNext(form.get("next")));
 }
 
 // One tap sign-in for demo test accounts. Only emails listed in
@@ -35,7 +36,7 @@ export async function signInAsTestAccount(
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: `${email}: ${error.message}` };
-  redirect("/");
+  redirect(safeNext(form.get("next")));
 }
 
 export async function signOut() {

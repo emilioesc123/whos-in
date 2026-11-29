@@ -1,10 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { myState, peopleIn, splitTitle, type Plan } from "@/lib/plans";
+import { useState } from "react";
+import {
+  CATEGORY_COLOR,
+  INTERESTS,
+  hkClock,
+  hkDayLabel,
+  myState,
+  peopleIn,
+  rpcErrorMessage,
+  splitTitle,
+  type Plan,
+} from "@/lib/plans";
+import { createClient } from "@/lib/supabase/client";
 import { signOut } from "../login/actions";
-import { IconBell, IconChevronRight, IconLogout, IconPlus } from "./icons";
+import { CategoryIcon, IconBell, IconCheck, IconChevronRight, IconHeart, IconLogout, IconPlus, IconSpark } from "./icons";
+import { BadgesCard } from "./badges-card";
+import { FriendsList } from "./friends-list";
 import { Avatar } from "./plan-card";
+import { FavoriteSongCard, PhotoButton } from "./profile-media";
+import { computeBadges, type History } from "@/lib/badges";
+import type { Toast } from "./use-plan-actions";
 
 type Props = {
   plans: Plan[];
@@ -12,9 +29,40 @@ type Props = {
   name: string;
   email: string;
   isTest: boolean;
+  interests: string[];
+  onInterests: (list: string[]) => void;
+  attendancePlans: Plan[];
+  onToast: (t: Toast) => void;
+  onTutorial?: () => void;
+  offline?: boolean; // local preview only
+  history: History;
+  friendIds: string[];
+  knownNames: Map<string, string>;
+  socialAvailable: boolean;
 };
 
-export function ProfileView({ plans, userId, name, email, isTest }: Props) {
+export function ProfileView(props: Props) {
+  const { plans, userId, name, email, isTest, interests, onInterests, attendancePlans, onToast, onTutorial, offline } = props;
+  const { history, friendIds, knownNames, socialAvailable } = props;
+  const badges = computeBadges(history, friendIds.length);
+  const [draft, setDraft] = useState<string[]>(interests);
+  const [saving, setSaving] = useState(false);
+  const dirty = [...draft].sort().join() !== [...interests].sort().join();
+
+  const toggle = (n: string) => setDraft((d) => (d.includes(n) ? d.filter((x) => x !== n) : [...d, n]));
+  const save = async () => {
+    setSaving(true);
+    const { error } = offline
+      ? { error: null }
+      : await createClient().from("profiles").update({ interests: draft }).eq("id", userId);
+    setSaving(false);
+    if (error) {
+      onToast({ text: rpcErrorMessage(error.message, "profile"), tone: "bad" });
+      return;
+    }
+    onInterests(draft);
+    onToast({ text: "Interests saved. \"For you\" now puts matching plans first.", tone: "good" });
+  };
   const count = (st: string) => plans.filter((p) => myState(p, userId) === st).length;
   const hosting = plans.filter((p) => p.host_id === userId);
   const pending = hosting
@@ -24,7 +72,10 @@ export function ProfileView({ plans, userId, name, email, isTest }: Props) {
   return (
     <div className="tab-page">
       <section className="profile-hero">
-        <Avatar name={name} size={84} you />
+        <span className="hero-avatar">
+          <Avatar userId={userId} name={name} size={84} you />
+          {socialAvailable && <PhotoButton userId={userId} onToast={onToast} offline={offline} />}
+        </span>
         <h1 className="profile-name">
           {name}
           {isTest && <span className="badge">TEST</span>}
@@ -43,6 +94,68 @@ export function ProfileView({ plans, userId, name, email, isTest }: Props) {
             <strong>{hosting.length}</strong>
             <span>Hosting</span>
           </div>
+        </div>
+      </section>
+
+      <FavoriteSongCard userId={userId} onToast={onToast} offline={offline} />
+
+      <BadgesCard badges={badges} />
+
+      {socialAvailable && <FriendsList ids={friendIds} known={knownNames} offline={offline} />}
+
+      {attendancePlans.length > 0 && (
+        <section className="group">
+          <h2 className="section-title">
+            <IconCheck size={15} /> Mark attendance
+          </h2>
+          <div className="inset">
+            {attendancePlans.map((plan) => {
+              const n = plan.participations.filter((x) => x.state === "joined" && (x.attended === null || x.attended === undefined)).length;
+              return (
+                <Link key={plan.id} href={`/plans/${plan.id}`} className="inset-row">
+                  <span className="inset-main">
+                    <strong>{splitTitle(plan.activity).title}</strong>
+                    <span className="muted small">
+                      Started {hkDayLabel(plan.starts_at, Date.parse(plan.starts_at))} {hkClock(plan.starts_at)} · {n} to mark
+                    </span>
+                  </span>
+                  <span className="dot-badge">{n}</span>
+                  <IconChevronRight size={16} className="muted" />
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <section className="group">
+        <h2 className="section-title">
+          <IconHeart size={15} /> Interests
+        </h2>
+        <div className="inset interests-card">
+          <p className="muted small">Pick what you like. Matching plans show first in &quot;For you&quot;.</p>
+          <div className="interest-grid">
+            {INTERESTS.map((it) => {
+              const on = draft.includes(it.name);
+              return (
+                <button
+                  key={it.name}
+                  className={`interest${on ? " on" : ""}`}
+                  style={{ "--cat": CATEGORY_COLOR[it.category] } as React.CSSProperties}
+                  aria-pressed={on}
+                  onClick={() => toggle(it.name)}
+                >
+                  <CategoryIcon category={it.category} size={14} />
+                  {it.name}
+                </button>
+              );
+            })}
+          </div>
+          {dirty && (
+            <button className="button grad block" onClick={save} disabled={saving}>
+              {saving ? "Saving…" : `Save interests (${draft.length})`}
+            </button>
+          )}
         </div>
       </section>
 
@@ -80,6 +193,18 @@ export function ProfileView({ plans, userId, name, email, isTest }: Props) {
             </span>
             <IconChevronRight size={16} className="muted" />
           </Link>
+          {onTutorial && (
+            <button className="inset-row" onClick={onTutorial}>
+              <span className="inset-icon tut-bg">
+                <IconSpark size={18} />
+              </span>
+              <span className="inset-main">
+                <strong>How it works</strong>
+                <span className="muted small">Watch the 3-step intro again</span>
+              </span>
+              <IconChevronRight size={16} className="muted" />
+            </button>
+          )}
           <form action={signOut} className="inset-form">
             <button className="inset-row danger-row">
               <span className="inset-icon danger-bg">
