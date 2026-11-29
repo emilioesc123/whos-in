@@ -358,7 +358,9 @@ export function ChatRoom({ initialPlan, initialMessages, userId, initialError, s
             {messages.length === 0 && (
               <div className="chat-empty">
                 <Mascot pose="wave" size={110} />
-                <p>Say hi to the group!</p>
+                <p className="say-hi">
+                  Say hi to the group! <NotoEmoji name="wave" size={28} />
+                </p>
               </div>
             )}
             {rows}

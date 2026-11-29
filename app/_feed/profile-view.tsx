@@ -6,7 +6,7 @@ import {
   CATEGORY_COLOR,
   INTERESTS,
   hkClock,
-  hkDayLabel,
+  hkDate,
   myState,
   peopleIn,
   rpcErrorMessage,
@@ -19,6 +19,7 @@ import { CategoryIcon, IconBell, IconCheck, IconChevronRight, IconHeart, IconLog
 import { BadgesCard } from "./badges-card";
 import { play, setSoundsOn, soundsOn } from "./sounds";
 import { FriendsList } from "./friends-list";
+import { MemoryAlbums } from "./memories";
 import { Avatar } from "./plan-card";
 import { FavoriteSongCard, PhotoButton } from "./profile-media";
 import { computeBadges, type History } from "@/lib/badges";
@@ -131,6 +132,8 @@ export function ProfileView(props: Props) {
 
       <FavoriteSongCard userId={userId} onToast={onToast} offline={offline} />
 
+      <MemoryAlbums offline={offline} />
+
       <BadgesCard badges={badges} />
 
       {socialAvailable && <FriendsList ids={friendIds} known={knownNames} offline={offline} />}
@@ -148,7 +151,7 @@ export function ProfileView(props: Props) {
                   <span className="inset-main">
                     <strong>{splitTitle(plan.activity).title}</strong>
                     <span className="muted small">
-                      Started {hkDayLabel(plan.starts_at, Date.parse(plan.starts_at))} {hkClock(plan.starts_at)} · {n} to mark
+                      Started {hkDate(plan.starts_at)} {hkClock(plan.starts_at)} · {n} to mark
                     </span>
                   </span>
                   <span className="dot-badge">{n}</span>
@@ -254,6 +257,8 @@ export function ProfileView(props: Props) {
       <p className="muted small center fine-print">
         Who&apos;s In? · SEEM3680 Group 02 prototype.
         {isTest && " Plans and people marked TEST are simulated."}
+        <br />
+        Animated emoji by Google (Noto Emoji), CC BY 4.0. Song search by Apple. Weather by the Hong Kong Observatory.
       </p>
     </div>
   );

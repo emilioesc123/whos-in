@@ -1809,3 +1809,57 @@ body:has(.app) { background: #f4eeff; }
 }
 .react-chip.me { background: color-mix(in srgb, var(--brand-1) 18%, var(--surface)); border-color: color-mix(in srgb, var(--brand-1) 50%, transparent); }
 @keyframes chip-pop { from { transform: scale(0.3); } }
+
+/* ================= Memories ================= */
+.memories-locked { display: flex; align-items: center; gap: 10px; padding: 10px 14px 10px 6px; }
+.memories-card { padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; }
+.polaroids { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; }
+.polaroid {
+  font: inherit;
+  padding: 6px 6px 22px;
+  border: none;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 6px 16px rgba(40, 20, 70, 0.18), 0 1px 2px rgba(0, 0, 0, 0.1);
+  transform: rotate(var(--tilt, 0deg));
+  position: relative;
+  cursor: pointer;
+  transition: transform 220ms cubic-bezier(.2, 1.4, .4, 1);
+  animation: polaroid-in 420ms cubic-bezier(.2, 1.3, .4, 1) both;
+}
+.polaroid:active { transform: rotate(0deg) scale(0.96); }
+.polaroid img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 2px; }
+.polaroid-cap { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: 0.68rem; font-weight: 700; color: #4b4560; font-family: "Marker Felt", "Comic Sans MS", var(--font, inherit); }
+@keyframes polaroid-in { from { transform: rotate(calc(var(--tilt, 0deg) * 4)) translateY(16px) scale(0.8); opacity: 0; } }
+.polaroid.add { display: grid; place-items: center; aspect-ratio: 0.86; padding: 6px; background: linear-gradient(135deg, color-mix(in srgb, var(--brand-1) 14%, #fff), color-mix(in srgb, var(--brand-2) 18%, #fff)); border: 2px dashed color-mix(in srgb, var(--brand-2) 45%, transparent); box-shadow: none; animation: none; }
+.add-inner { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--brand-2); font-weight: 700; }
+.spinner { width: 24px; height: 24px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--brand-2) 25%, transparent); border-top-color: var(--brand-2); animation: spin 0.8s linear infinite; }
+
+.lightbox { position: fixed; inset: 0; z-index: 2200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: calc(16px + var(--safe-t)) 14px calc(16px + var(--safe-b)); background: rgba(10, 6, 20, 0.92); backdrop-filter: blur(10px); animation: fade-in 200ms ease-out; }
+.lightbox-top { position: absolute; top: calc(12px + var(--safe-t)); left: 14px; right: 14px; display: flex; align-items: center; gap: 10px; color: #fff; }
+.lightbox-who { flex: 1; display: flex; align-items: center; gap: 10px; }
+.lightbox-who > span:last-child { display: flex; flex-direction: column; line-height: 1.2; }
+.lightbox-img { max-width: 100%; max-height: 72dvh; border-radius: 12px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); animation: picker-in 280ms cubic-bezier(.2, 1.3, .4, 1); }
+.lightbox-nav { display: flex; align-items: center; gap: 16px; color: #fff; }
+.danger-text { color: #ff8199; }
+
+.albums { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 4px 16px 10px; }
+.albums::-webkit-scrollbar { display: none; }
+.album { flex: none; width: 150px; display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: inherit; }
+.album-stack { position: relative; height: 150px; margin-bottom: 8px; border-radius: 16px; background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: var(--shadow); }
+.album-photo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 92px;
+  padding: 4px 4px 14px;
+  background: #fff;
+  border-radius: 3px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+  transform: translate(-50%, -50%) translate(calc((var(--i) - 1) * 18px), calc((var(--i) - 1) * -6px)) rotate(calc(var(--tilt) * 2.2));
+}
+.album-photo img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.album-title { font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (prefers-reduced-motion: reduce) { .polaroid, .lightbox, .lightbox-img, .spinner { animation: none; } }
+.title-emoji { display: inline-block; vertical-align: middle; margin-left: 6px; font-style: normal; }
+.say-hi { display: inline-flex; align-items: center; gap: 6px; }

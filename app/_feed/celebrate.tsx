@@ -6,6 +6,7 @@ import { CATEGORY_GRADIENT, hkClock, hkDayLabel, splitTitle, type Plan } from "@
 import { IconCalendar, IconShare } from "./icons";
 import { Lottie } from "./lottie-player";
 import { Mascot } from "./mascot";
+import { NotoEmoji } from "./noto-emoji";
 import { play } from "./sounds";
 import { addToCalendar, sharePlan } from "./plan-links";
 import { Avatar } from "./plan-card";
@@ -127,6 +128,11 @@ export function Celebration({
 
         <h2 id="celebrate-title" className="celebrate-title">
           {copy.title}
+          {happy && (
+            <span className="title-emoji">
+              <NotoEmoji name="party" size={46} />
+            </span>
+          )}
         </h2>
         <p className="celebrate-plan">
           {title} · {hkDayLabel(plan.starts_at, now)} {hkClock(plan.starts_at)}
