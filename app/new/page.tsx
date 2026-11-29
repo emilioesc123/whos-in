@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import "../_feed/feed.css";
+import "./new.css";
 import { PlanWriter } from "./plan-writer";
+import { Posted } from "./posted";
 
 export const metadata: Metadata = { title: "New plan | Who's In?" };
 
@@ -11,17 +13,8 @@ export default async function NewPlanPage({
 }) {
   const { posted } = await searchParams;
   return (
-    <main className="page">
-      <header className="row">
-        <h1>New plan</h1>
-        <Link href="/" className="button secondary small link-button">Home</Link>
-      </header>
-      {posted && (
-        <p className="card success" role="status">
-          Plan posted. It will show in the feed.
-        </p>
-      )}
-      <PlanWriter key={posted ?? "new"} />
+    <main className="nw">
+      {posted ? <Posted planId={posted} /> : <PlanWriter />}
     </main>
   );
 }
