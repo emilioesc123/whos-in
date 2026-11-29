@@ -45,6 +45,8 @@ create policy read_memories on plan_memories for select to authenticated
 drop policy if exists add_memory on plan_memories;
 create policy add_memory on plan_memories for insert to authenticated
   with check (user_id = auth.uid() and is_member(plan_id)
+    -- The file must be in your own folder of this plan: <plan id>/<your id>/...
+    and path like plan_id::text || '/' || auth.uid()::text || '/%'
     and exists (select 1 from plans p where p.id = plan_id and p.starts_at <= now()));
 drop policy if exists remove_own_memory on plan_memories;
 create policy remove_own_memory on plan_memories for delete to authenticated
@@ -67,7 +69,10 @@ create policy "memories: upload own" on storage.objects for insert to authentica
   with check (bucket_id = 'memories'
     and (storage.foldername(name))[2] = auth.uid()::text
     and (storage.foldername(name))[1] ~ '^[0-9a-f-]{36}$'
-    and is_member(((storage.foldername(name))[1])::uuid));
+    and is_member(((storage.foldername(name))[1])::uuid)
+    -- Same rule as plan_memories: photos only once the plan has started.
+    and exists (select 1 from plans p
+                where p.id = ((storage.foldername(name))[1])::uuid and p.starts_at <= now()));
 drop policy if exists "memories: delete own" on storage.objects;
 create policy "memories: delete own" on storage.objects for delete to authenticated
   using (bucket_id = 'memories' and (storage.foldername(name))[2] = auth.uid()::text);
