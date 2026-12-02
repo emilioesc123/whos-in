@@ -14,7 +14,7 @@ type Props = {
   className?: string;
 };
 
-export function Mascot({ pose = "wave", size = 140, colors = ["#ff4f81", "#7b5cff"], className, outfit }: Props) {
+export function Mascot({ pose = "wave", size = 140, colors = ["#8e2f8a", "#4a1446"], className, outfit }: Props) {
   const hatOn = outfit === "meal" || outfit === "board_game"; // hats hide the antenna
   const id = useId().replace(/:/g, "");
   const grad = `mg-${id}`;
@@ -174,9 +174,9 @@ function Outfit({ outfit }: { outfit?: Category | null }) {
     return (
       <g className="m-outfit m-hat">
         <path d="M80 54 L122 50 L106 4 Z" fill="#ffc53d" />
-        <path d="M86 40 L114 37 M93 24 L110 22" stroke="#ff4f81" strokeWidth="5" strokeLinecap="round" />
+        <path d="M86 40 L114 37 M93 24 L110 22" stroke="#8e2f8a" strokeWidth="5" strokeLinecap="round" />
         <path d="M80 54 L122 50" stroke="#e0a400" strokeWidth="3" strokeLinecap="round" />
-        <circle className="m-pompom" cx="106" cy="5" r="7" fill="#7b5cff" />
+        <circle className="m-pompom" cx="106" cy="5" r="7" fill="#4a1446" />
       </g>
     );
   return null;

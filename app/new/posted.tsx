@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Mascot } from "../_feed/mascot";
 
-const CONFETTI = ["#ff4d8d", "#ffb020", "#21d07a", "#3b82f6", "#a855f7", "#ffffff"];
+const CONFETTI = ["#f2b705", "#8e2f8a", "#ffffff", "#ffd54f", "#73216d", "#c79bd0"];
 
 // Deterministic "random" so server and browser render the same confetti.
 const rnd = (i: number, salt: number) => {
@@ -39,7 +39,7 @@ export function Posted({ planId }: { planId: string }) {
       </div>
 
       <div className="nw-posted-art" aria-hidden>
-        <Mascot pose="cheer" size={130} colors={["#ffffff", "#ffe3ef"]} />
+        <Mascot pose="cheer" size={130} colors={["#ffffff", "#f6e9f5"]} />
         <span className="nw-posted-plane">🚀</span>
       </div>
 

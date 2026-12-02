@@ -210,7 +210,7 @@ function Compose({
         <span className="nw-blob b1" aria-hidden />
         <span className="nw-blob b2" aria-hidden />
         <div className={`nw-hero-mascot ${loading ? "busy" : ""}`}>
-          <Mascot pose={loading ? "think" : error ? "wait" : "wave"} size={112} colors={["#ffffff", "#ffe3ef"]} />
+          <Mascot pose={loading ? "think" : error ? "wait" : "wave"} size={112} colors={["#ffffff", "#f6e9f5"]} />
         </div>
         <h1 className="nw-hero-title">{loading ? thinking : "What's the plan?"}</h1>
         <p className="nw-hero-sub">
@@ -317,7 +317,7 @@ function Review({
     }`;
 
   const category = isCategory(fields.category) ? fields.category : null;
-  const [c1, c2] = category ? CATEGORY_GRADIENT[category] : ["#ff4f81", "#7b5cff"];
+  const [c1, c2] = category ? CATEGORY_GRADIENT[category] : ["#8e2f8a", "#4a1446"];
   const when = whenLabel(fields.starts_at, now);
   const sameAsPlaces = fields.capacity !== "" && fields.min_joiners === fields.capacity;
 
@@ -360,7 +360,7 @@ function Review({
           <Scene key={category} category={category} className="nw-preview-scene" />
         ) : (
           <div className="nw-preview-scene nw-preview-empty" aria-hidden>
-            <Mascot pose="wave" size={96} colors={["#ffffff", "#ffe3ef"]} />
+            <Mascot pose="wave" size={96} colors={["#ffffff", "#f6e9f5"]} />
           </div>
         )}
         <div className="nw-preview-info">

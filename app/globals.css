@@ -1,19 +1,23 @@
 /* Mobile first: base styles target phones, wider screens just center the column. */
 :root {
-  /* iOS-like system palette. */
-  --bg: #f2f2f7;
+  /* CUHK colours: purple and gold (university colours), with black and white.
+     Purple #73216d is the one cuhk.edu.hk uses; gold is a bright CUHK-style yellow. */
+  --bg: #f6f2f6;
   --surface: #ffffff;
-  --surface-2: #f7f7fa;
-  --text: #111114;
-  --muted: #6e6e76;
-  --primary: #5b4df5;
+  --surface-2: #f8f4f8;
+  --text: #111111;
+  --muted: #6c6470;
+  --primary: #73216d;
   --primary-text: #ffffff;
-  --border: #e3e3ea;
+  --border: #e6dde6;
   --error: #e5344f;
   --radius: 16px;
-  --brand-1: #ff4f81;
-  --brand-2: #7b5cff;
+  --brand-1: #8e2f8a;
+  --brand-2: #4a1446;
   --brand: linear-gradient(135deg, var(--brand-1), var(--brand-2));
+  --gold: #f2b705;
+  --gold-ink: #8c6e00;
+  --on-gold: #111111;
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 6px 20px rgba(16, 24, 40, 0.07);
   --shadow-lg: 0 12px 40px rgba(16, 24, 40, 0.18);
   color-scheme: light dark;
@@ -22,12 +26,14 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #000000;
-    --surface: #1c1c1e;
-    --surface-2: #2c2c2e;
-    --text: #f5f5f7;
-    --muted: #9c9ca4;
-    --primary: #7d71ff;
-    --border: #38383a;
+    --surface: #1a141b;
+    --surface-2: #261d27;
+    --text: #f7f3f7;
+    --muted: #a99fac;
+    --primary: #d08ccb;
+    --border: #3a2e3b;
+    --gold: #ffc62e;
+    --gold-ink: #ffd65c;
     --error: #ff5c74;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 20px rgba(0, 0, 0, 0.35);
     --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.6);

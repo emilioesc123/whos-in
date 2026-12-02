@@ -102,7 +102,7 @@ export function Celebration({
 
       {happy && (
         <div className="celebrate-mascot" aria-hidden>
-          <Mascot pose="cheer" size={120} colors={["#ffffff", "#ffe3ef"]} outfit={plan.category} />
+          <Mascot pose="cheer" size={120} colors={["#ffffff", "#f6e9f5"]} outfit={plan.category} />
         </div>
       )}
 

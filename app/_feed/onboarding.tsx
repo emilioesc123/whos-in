@@ -78,7 +78,7 @@ const SLIDES = [
     art: (
       <div className="tut-art column">
         <Queue />
-        <Mascot pose="wait" size={120} colors={["#a37cff", "#6d4aff"]} />
+        <Mascot pose="wait" size={120} colors={["#964c90", "#73216d"]} />
       </div>
     ),
   },

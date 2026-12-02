@@ -554,7 +554,7 @@
   animation: nw-rise 500ms 350ms both;
 }
 .nw-posted-actions .button { min-height: 52px; border-radius: 999px; font-size: 1.02rem; }
-.nw-white { background: #fff; color: #5b2bd6; }
+.nw-white { background: #fff; color: #73216d; }
 .nw-ghost { background: rgba(255, 255, 255, 0.18); color: #fff; border: 1px solid rgba(255, 255, 255, 0.4); }
 .nw-posted-again { color: #fff; font-weight: 700; padding: 8px; text-decoration: none; opacity: 0.9; }
 

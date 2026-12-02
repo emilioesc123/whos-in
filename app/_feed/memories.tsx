@@ -254,7 +254,7 @@ export function MemoryAlbums({ offline, initial }: { offline?: boolean; initial?
         <div className="albums">
           {[...albums].map(([planId, list]) => {
             const p = list[0].plan;
-            const [c1, c2] = p ? CATEGORY_GRADIENT[p.category] : ["#7b5cff", "#ff4f81"];
+            const [c1, c2] = p ? CATEGORY_GRADIENT[p.category] : ["#4a1446", "#8e2f8a"];
             return (
               <Link key={planId} href={`/plans/${planId}#memories`} className="album" style={{ "--c1": c1, "--c2": c2 } as React.CSSProperties}>
                 <span className="album-stack">

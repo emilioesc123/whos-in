@@ -138,7 +138,7 @@ export function Scene({ category, className, mascot = true }: { category: Catego
       </svg>
       {mascot && (
         <span className="scene-mascot">
-          <Mascot pose={POSE[category]} outfit={category} size={140} colors={["#ffffff", "#ece6ff"]} />
+          <Mascot pose={POSE[category]} outfit={category} size={140} colors={["#ffffff", "#f3e8f2"]} />
         </span>
       )}
     </div>

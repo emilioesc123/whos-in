@@ -61,7 +61,7 @@ export function FriendMatchScreen({
         ))}
       </div>
       <div className="celebrate-mascot" aria-hidden>
-        <Mascot pose="cheer" size={110} colors={["#ffffff", "#ffe3ef"]} />
+        <Mascot pose="cheer" size={110} colors={["#ffffff", "#f6e9f5"]} />
       </div>
       <div className="celebrate-body">
         <div className="celebrate-faces" aria-hidden>
