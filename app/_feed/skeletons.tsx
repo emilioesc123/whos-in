@@ -31,7 +31,7 @@ export function PlanSkeleton() {
       <Backdrop />
       <div className="detail-hero sk-hero">
         <div className="sk-hero-inner">
-          <Mascot pose="wave" size={130} colors={["#ffffff", "#ece6ff"]} />
+          <Mascot pose="wave" size={130} colors={["#ffffff", "#f3e8f2"]} />
         </div>
       </div>
       <div className="detail-sheet">
