@@ -9,7 +9,7 @@
   overflow: hidden;
   background:
     radial-gradient(90% 60% at 100% 0%, rgba(255, 255, 255, 0.25), transparent 60%),
-    linear-gradient(160deg, #ff4f81 0%, #a256ff 55%, #5b4df5 100%);
+    linear-gradient(160deg, #8e2f8a 0%, #964c90 55%, #73216d 100%);
 }
 
 /* Floating plan cards in the background. */
@@ -66,7 +66,7 @@
   border-radius: 20px;
   font-weight: 900;
   font-size: 1.5rem;
-  color: #7b5cff;
+  color: #4a1446;
   background: #fff;
   box-shadow: 0 14px 34px rgba(40, 0, 80, 0.3);
   animation: logo-in 600ms cubic-bezier(.2, 1.4, .4, 1) both;
@@ -116,7 +116,7 @@
   min-width: 0;
 }
 .test-account:active:not(:disabled) { transform: scale(0.95); }
-.test-account:hover { border-color: #a256ff; }
+.test-account:hover { border-color: #964c90; }
 .test-account:disabled { opacity: 0.6; cursor: default; }
 .test-avatar {
   display: grid;
@@ -127,7 +127,7 @@
   font-weight: 800;
   font-size: 0.95rem;
   color: #fff;
-  background: linear-gradient(135deg, #ff4f81, #7b5cff);
+  background: linear-gradient(135deg, #8e2f8a, #4a1446);
 }
 .test-email { font-size: 0.82rem; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -148,7 +148,7 @@
   outline: none;
   transition: border-color 150ms, box-shadow 150ms;
 }
-.field input:focus { border-color: #a256ff; box-shadow: 0 0 0 4px rgba(162, 86, 255, 0.18); }
+.field input:focus { border-color: #964c90; box-shadow: 0 0 0 4px rgba(150, 76, 144, 0.18); }
 .login-submit {
   font: inherit;
   font-weight: 700;
@@ -158,8 +158,8 @@
   border-radius: 999px;
   color: #fff;
   cursor: pointer;
-  background: linear-gradient(135deg, #ff4f81, #7b5cff);
-  box-shadow: 0 8px 22px rgba(255, 79, 129, 0.32);
+  background: linear-gradient(135deg, #8e2f8a, #4a1446);
+  box-shadow: 0 8px 22px rgba(142, 47, 138, 0.32);
   transition: transform 120ms ease-out;
 }
 .login-submit:active:not(:disabled) { transform: scale(0.98); }
@@ -186,8 +186,8 @@
   border-radius: 12px;
   font-size: 0.9rem;
   font-weight: 600;
-  color: #7b5cff;
-  background: color-mix(in srgb, #7b5cff 10%, var(--surface));
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
 }
 
 /* Create account / Sign in tabs */
